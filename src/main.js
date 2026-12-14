@@ -7,7 +7,8 @@ import {lessons,clock,videoURL} from './lessons'
 import {createShotCaller} from './voice'
 import {createRotation} from './rotation'
 import {computeScore,fetchScores,submitScore,cleanName} from './board'
-import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers,Megaphone,Sparkles,Crown,Trophy} from 'lucide'
+import {CURRENT_VERSION,PATCH_NOTES} from './changelog'
+import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers,Megaphone,Sparkles,Crown,Trophy,ScrollText} from 'lucide'
 
 const $=s=>document.querySelector(s)
 const icon=(data,size=18)=>createElement(data,{width:size,height:size,'stroke-width':1.7,'aria-hidden':'true'}).outerHTML
@@ -22,7 +23,7 @@ function keyUp(k){
 let lesson,session,mode,scene,previous=0,ctx,joystick,drag,warm=null,lastRoute=''
 const shotCaller=createShotCaller()
 const rotation=createRotation()
-let prefs={follow:true,sound:false,voice:false,rotation:false,tank:false,hints:true,speed:1,stats:{},pressure:true,pressureStats:{},nick:''}
+let prefs={follow:true,sound:false,voice:false,rotation:false,tank:false,hints:true,speed:1,stats:{},pressure:true,pressureStats:{},nick:'',seenVersion:''}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('ludra-v1')))}catch{}
 // Existing progress belongs to the original learning exercises, not to the new rules.
 function progress(){return prefs.pressure?prefs.pressureStats:prefs.stats}
@@ -65,6 +66,9 @@ setIcon('#menu',Menu);setIcon('#settings',Settings2);setIcon('#close',X)
 setIcon('#full',Maximize);setIcon('#pause',Pause)
 $('#warm').insertAdjacentHTML('afterbegin',icon(Flame,17))
 $('#boardBtn').insertAdjacentHTML('afterbegin',icon(Trophy,16))
+$('#patchBtn').innerHTML=icon(ScrollText,13)+CURRENT_VERSION
+$('#patchBtn').title='Yama notları ('+CURRENT_VERSION+')'
+$('#patchBtn').classList.toggle('fresh',prefs.seenVersion!==CURRENT_VERSION)
 $('#guide').insertAdjacentHTML('afterbegin',icon(CircleHelp,17))
 $('#speedLabel').insertAdjacentHTML('afterbegin',icon(Clock3,15))
 $('#speedLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
@@ -325,6 +329,11 @@ function openBoard(initMode,initTempo){
  load()
 }
 $('#boardBtn').onclick=()=>openBoard()
+$('#patchBtn').onclick=()=>{
+ prefs.seenVersion=CURRENT_VERSION;save()
+ $('#patchBtn').classList.remove('fresh')
+ modal('Yama Notları','<div class="patch-list">'+PATCH_NOTES.map((p,i)=>'<article class="patch-card'+(i===0?' latest':'')+'"><div class="patch-head"><span class="patch-ver">'+esc(p.version)+'</span><span class="patch-title">'+esc(p.title)+'</span><span class="patch-date">'+esc(p.date)+'</span></div><ul>'+p.items.map(it=>'<li>'+esc(it)+'</li>').join('')+'</ul></article>').join('')+'</div>',true)
+}
 $('#close').onclick=()=>dialog.close()
 $('#warm').onclick=()=>{
  modal('Haftalık Ludra Isınması','<p>Haftada bir girilen Ludra öncesi soğuk elleri açmak için zayıf/kritik 5 mekanik + 1 canlı baskın simülasyonu veya rastgele 5 mekanik seç.</p><div class="warmOpts"><button class="primary" id="warmWeekly">Haftalık Isınma (5 kritik + Baskın) '+icon(ArrowRight)+'</button><button class="secondary" id="warmRand">Rastgele 5 mekanik</button></div>')
