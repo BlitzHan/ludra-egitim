@@ -199,14 +199,17 @@ footer span:nth-child(3) kbd{min-width:40px}
 
 
 /* Phase 2 / Full Raid sidebar cards, Boss HP bar, MMO Action Hotbar & toggles */
-.raids{display:flex;flex-direction:column;gap:6px;margin:10px 15px 4px}
-.raids a{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;font-size:12.5px;font-weight:560;border-radius:8px;border:1px solid #cf96434d;background:#d59f3b0e;color:#ffd69e}
-.raids a small{color:inherit;margin:0 0 0 auto;font-size:10.5px;opacity:.85}
-.raids a:hover,.raids a.selected{background:#ffc27724;border-color:#ffca8199}
-#raid2{color:#c9b8ff;background:#8e68ff12;border-color:#a580ff45}
-#raid2:hover,#raid2.selected{background:#a580ff28;border-color:#c6a8ff99}
-#fullraid{color:#8bf7dc;background:#2dd4bf12;border-color:#3ee6c44a}
-#fullraid:hover,#fullraid.selected{background:#2dd4bf28;border-color:#68f7db9e}
+.raids{display:flex;flex-direction:column;gap:6px;margin:10px 15px 2px}
+.raids a{display:flex;align-items:center;gap:8px;margin:0;border-radius:8px;font-weight:580;white-space:nowrap}
+.raids a small{color:inherit;margin:0 0 0 auto;font-size:10.5px;opacity:.82;font-weight:500}
+#fullraid{padding:10px 12px;font-size:13px;color:#8efae0;background:linear-gradient(100deg,#2dd4bf1c,#a075ff16);border:1px solid #4be8c858}
+#fullraid:hover,#fullraid.selected{background:linear-gradient(100deg,#2dd4bf30,#a075ff26);border-color:#74fae0a8;color:#d6fff4}
+.raid-sub{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.raid-sub a{padding:7px 9px;font-size:12px}
+#raid{color:#ffd69e;background:#d59f3b10;border:1px solid #cf96434d}
+#raid:hover,#raid.selected{background:#ffc27726;border-color:#ffca8199}
+#raid2{color:#d1c2ff;background:#8e68ff14;border:1px solid #a580ff48}
+#raid2:hover,#raid2.selected{background:#a580ff2b;border-color:#c6a8ff99}
 
 .icon.on{color:#e2ceff;background:#a075ff2c;border:1px solid #c29dff66;box-shadow:0 0 14px #9d68ff2e}
 .rate{font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;margin-right:6px;letter-spacing:.2px}

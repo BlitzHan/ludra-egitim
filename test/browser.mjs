@@ -18,6 +18,9 @@ async function launch(mobile=false){
 try{
  const page=await launch()
  assert.equal(await page.locator('nav a').count(),lessons.length)
+ assert.match(await page.locator('h1').textContent(),/Tam Baskın/)
+ await page.locator('nav a[href="#/halka"]').click()
+ await page.waitForSelector('[data-mode="ready"]')
  await page.selectOption('#speed','.75')
  await page.keyboard.press('Enter')
  async function remaining(page,seconds){

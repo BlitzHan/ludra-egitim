@@ -77,8 +77,8 @@ $('#tempo').onchange=e=>{
 $('#speed').value=String(prefs.speed).replace(/^0\./,'.')
 $('#speed').onchange=e=>{prefs.speed=Number(e.target.value);save();e.target.blur()}
 $('footer').innerHTML=[['W A S D','Hareket'],['Space','Zıpla'],['Shift','Kaçış'],['Q','Blok'],['R','Tekrar'],['mouse','Kamera']].map(([key,label])=>'<span>'+(key==='mouse'?icon(Mouse,17):key.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+label+'</span>').join('')
-$('#raid').insertAdjacentHTML('afterbegin',icon(Swords,16))
-$('#raid2').insertAdjacentHTML('afterbegin',icon(Layers,16))
+$('#raid').insertAdjacentHTML('afterbegin',icon(Swords,14))
+$('#raid2').insertAdjacentHTML('afterbegin',icon(Layers,14))
 $('#fullraid').insertAdjacentHTML('afterbegin',icon(Crown,16))
 for(const [sel,target] of [['#raid',raid],['#raid2',raid2],['#fullraid',fullRaid]]){
  $(sel).onclick=()=>{document.body.classList.remove('open');if(lesson===target)prepare()}
@@ -109,7 +109,7 @@ $('nav').onclick=e=>{
 }
 function route(){
  const id=location.hash.slice(2)
- lesson=raidModes.find(r=>r.id===id)||lessons.find(l=>l.id===id)||lessons[0]
+ lesson=raidModes.find(r=>r.id===id)||lessons.find(l=>l.id===id)||fullRaid
  if(id&&lesson.id!==id)history.replaceState(null,'','#/'+lesson.id)
  if(lastRoute!==lesson.id)warm=null
  lastRoute=lesson.id
