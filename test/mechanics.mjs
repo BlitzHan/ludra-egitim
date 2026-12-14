@@ -1,7 +1,7 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const base=process.argv[2]||'http://127.0.0.1:4173/'
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--enable-unsafe-swiftshader']})
 const errors=[]
 try{
  const p=await browser.newPage({viewport:{width:1380,height:860}})
@@ -14,6 +14,7 @@ try{
  const result=()=>p.waitForSelector('[data-mode=result]')
  const shot=async name=>{if(process.env.CAPTURE)await p.screenshot({path:'.work/'+name+'.jpg',quality:90})}
  assert.equal(await p.innerText('h1'),'Baskın Simülasyonu')
+ await p.selectOption('#tempo','learning')
  await p.selectOption('#speed','1.25')
  const visit=async id=>{
   await p.click('nav a[href="#/'+id+'"]')

@@ -2,6 +2,7 @@ import './style.css'
 import {raid} from './raid'
 import {arena} from './arena'
 import {Session,clamp} from './sim'
+import {drills} from './tempo'
 import {lessons,clock,videoURL} from './lessons'
 import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers} from 'lucide'
 
@@ -16,8 +17,10 @@ function keyUp(k){
  if(!['Space','ShiftLeft','ShiftRight'].includes(k))keys.delete(k)
 }
 let lesson,session,mode,scene,previous=0,ctx,joystick,drag,warm=null,lastRoute=''
-let prefs={follow:true,sound:false,tank:false,hints:true,speed:1,stats:{}}
+let prefs={follow:true,sound:false,tank:false,hints:true,speed:1,stats:{},pressure:true,pressureStats:{}}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('ludra-v1')))}catch{}
+// Existing progress belongs to the original learning exercises, not to the new rules.
+function progress(){return prefs.pressure?prefs.pressureStats:prefs.stats}
 function save(){try{localStorage.setItem('ludra-v1',JSON.stringify(prefs))}catch{}}
 function beep(hz,duration=.1){
  if(!prefs.sound||!window.AudioContext)return
@@ -42,18 +45,26 @@ $('#warm').insertAdjacentHTML('afterbegin',icon(Flame,17))
 $('#guide').insertAdjacentHTML('afterbegin',icon(CircleHelp,17))
 $('#speedLabel').insertAdjacentHTML('afterbegin',icon(Clock3,15))
 $('#speedLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
-$('#speed').value=prefs.speed
+$('#tempoLabel').insertAdjacentHTML('afterbegin',icon(Swords,15))
+$('#tempoLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
+$('#tempo').value=prefs.pressure?'pressure':'learning'
+$('#tempo').onchange=e=>{
+ prefs.pressure=e.target.value==='pressure'
+ save();e.target.blur()
+ warm=null;nav();prepare()
+}
+$('#speed').value=String(prefs.speed).replace(/^0\./,'.')
 $('#speed').onchange=e=>{prefs.speed=Number(e.target.value);save();e.target.blur()}
 $('footer').innerHTML=[['W A S D','Hareket'],['Space','Zıpla'],['Shift','Kaçış'],['Q','Blok'],['R','Tekrar'],['mouse','Kamera']].map(([key,label])=>'<span>'+(key==='mouse'?icon(Mouse,17):key.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+label+'</span>').join('')
 $('#raid').insertAdjacentHTML('afterbegin',icon(Swords,17))
 $('#raid').onclick=()=>{document.body.classList.remove('open');if(lesson===raid)prepare()}
 function nav(){
  $('#raid').classList.toggle('selected',lesson===raid)
- const completed=lessons.filter(l=>prefs.stats[l.id]?.wins).length
+ const completed=lessons.filter(l=>progress()[l.id]?.wins).length
  $('#count').textContent=completed+' / '+lessons.length
  $('#done').style.width=100*completed/lessons.length+'%'
  $('nav').innerHTML=[1,2].map(phase=>'<div class="phase">'+icon(Diamond,10)+' FAZ '+phase+'<i></i></div>'+lessons.filter(l=>l.phase===phase).map(l=>{
-  const stat=prefs.stats[l.id]
+  const stat=progress()[l.id]
   return '<a href="#/'+l.id+'" '+(lesson===l?'aria-current="page"':'')+'>'+icon(symbols[l.i],18)+l.name+'<span class="end">'+(stat?.wins?icon(CircleCheck,15):'<i></i>')+'</span></a>'
  }).join('')).join('')
  const a=$('nav [aria-current]')
@@ -89,7 +100,7 @@ function title(){
 function release(){keys.clear();joystick=null;drag=null;$('#pad span').style.transform=''}
 function prepare(){
  release()
- session=new Session(lesson,prefs.tank)
+ session=new Session(lesson,prefs.tank,Math.random,null,prefs.pressure)
  scene?.reset();setMode('ready')
 }
 function change(id){
@@ -97,27 +108,32 @@ function change(id){
  location.hash='/'+id
 }
 function start(replay=false){
- if(replay)session=new Session(lesson,prefs.tank,Math.random,session.plan)
+ if(replay)session=new Session(lesson,prefs.tank,Math.random,session.plan,prefs.pressure)
  release()
  setMode('play');updateHUD(session);beep(540)
 }
 function setMode(next){
  mode=next;game.dataset.mode=mode
+ game.dataset.tempo=session.pressure?'pressure':'learning'
+ $('#tempoLabel').hidden=mode==='play'||mode==='paused'||!!warm
+ $('#count').title=session.pressure?'Baskın temposu başarıları':'Öğrenme başarıları'
  game.classList.toggle('northBoss',session.square&&!session.board&&session.id!=='zikel')
  $('footer span:nth-child(3) kbd').textContent='Shift'
  $('#pause').hidden=mode!=='play'
  $('#cast').hidden=mode!=='play'
- const st=prefs.stats[lesson.id]||{tries:0,wins:0}
+ const st=progress()[lesson.id]||{tries:0,wins:0}
  $('#status').innerHTML='<i></i>'+(warm?'Isınma · '+(warm.index+1)+' / '+warm.list.length:mode==='ready'?'Ön izleme':mode==='play'?'Antrenman':mode==='paused'?'Duraklatıldı':'Tur sonu')+(st.tries?'<span>'+st.wins+' / '+st.tries+' başarılı</span>':'')
  prompt.innerHTML=''
  const add=(html,fn,cls='primary')=>{
   const el=document.createElement('button');el.className=cls;el.innerHTML=html;el.onclick=fn
   prompt.querySelector('.buttons').append(el)
  }
+ $('#dash').textContent='Kaç'
  if(mode==='play')return
  if(mode==='ready'){
   const goal=session.raid?(session.tank?'Kırmızı küreyi blokla. Üç canla 60 saniye dayan.':lesson.goal):session.tank?'Kırmızı küre inerken Q ile blokla.'+(lesson.id==='kule-halka'?' İki halkayı da atla.':''):lesson.goal
-  prompt.innerHTML='<p>'+goal+'</p><div class="buttons"></div>'
+  const focus=session.raid?(session.tank?'Kırmızı küreyi blokla. Pençeden sonra mor daireden çık. Son iki dönüşte halkayı atla.':raid.pressureGoal):session.tank?'Kırmızıya hizalan. Küreye dokunurken blokla.'+(lesson.id==='kule-halka'?' İki halkayı da atla.':''):drills[lesson.id][1]
+  prompt.innerHTML='<p>'+(session.pressure?focus:goal)+'</p><div class="buttons"></div>'
   add(icon(Play,17)+'Antrenmana başla <kbd>↵</kbd>',()=>start())
  }else if(mode==='paused'){
   prompt.innerHTML='<h2>Duraklatıldı</h2><div class="buttons"></div>'
@@ -144,7 +160,8 @@ function setMode(next){
   if(last){add('Antrenmana dön',()=>{warm=null;prepare()});add('Yeni tur',beginWarm,'secondary')}
   else if(warm){add('Sıradaki '+icon(ArrowRight),nextLesson)}
   else{
-   add(icon(RotateCcw)+'Tekrar dene',again)
+   add(icon(RotateCcw)+'Aynı düzen',again)
+   add('Yeni düzen',()=>{prepare();start()},'secondary')
    add('Sıradaki '+icon(ArrowRight),nextLesson,'secondary')
   }
  }
@@ -155,7 +172,7 @@ function pause(){
 }
 $('#pause').onclick=pause
 function finish(){
- const stat=prefs.stats[lesson.id]??={wins:0,tries:0}
+ const stat=progress()[lesson.id]??={wins:0,tries:0}
  stat.tries++
  if(!session.reason){stat.wins++;if(warm)warm.wins++;beep(840,.45)}else beep(145,.5)
  save();nav();release();setMode('result')
@@ -178,9 +195,17 @@ $('#warm').onclick=()=>{
  modal('Isınma turu','<p>Beş rastgele mekanik çalış. Her biri için tek hakkın var. Tur sonunda kaçını geçtiğini göreceksin.</p><button class="primary">Turu hazırla '+icon(ArrowRight)+'</button>')
  $('#content button').onclick=beginWarm
 }
-$('#guide').onclick=()=>modal(lesson.name,'<p>'+lesson.guide+'</p><h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla, Shift ile kaç, Q ile 1,5 saniyeye kadar blokla. Blok sonrası 0,68 saniye dinlen. R yeniden başlatır. P duraklatır.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Normal mod için bağımsız çalışma. Süreler ve mesafeler yaklaşık değerlerdir. Kesim kaydı Onlyou’ya aittir.</small>')
+$('#guide').onclick=()=>{
+ const {rules,pressure}=session
+ const seconds=v=>String(v).replace('.',',')
+ const note=pressure?(session.raid?raid.pressureGuide:drills[lesson.id][1]):''
+ const extra=pressure?' Q’yu basılı tutmak bloğu yenilemez. Yeniden bloklamak için bırakıp tekrar bas.':''
+ const guide=pressure?(lesson.pressureGuide||lesson.guide):lesson.guide
+ modal(lesson.name,'<p>'+guide+'</p>'+(note&&note!==guide?'<h3>Baskın temposu</h3><p>'+note+'</p>':'')+
+  '<h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla. Shift ile kaçış '+seconds(rules.dash)+' saniyede yenilenir. Q ile '+seconds(rules.block)+' saniyeye kadar blokla. Blok sonrası '+seconds(rules.rest)+' saniye dinlen.'+extra+' R aynı düzeni başlatır. P duraklatır.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Normal mod için bağımsız çalışma. Süreler ve mesafeler yaklaşık değerlerdir. Kesim kaydı Onlyou’ya aittir.</small>')
+}
 $('#settings').onclick=()=>{
- modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Alanı bütünüyle görmen gereken derslerde kamera geniş açıda kalır.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Baskın simülasyonunda ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
+ modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Alanı bütünüyle görmen gereken derslerde kamera geniş açıda kalır.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Baskın simülasyonunda ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>Öğrenme eski düzendir. Baskın temposunda zaman ve alan toleransı daha düşüktür. İlerlemen her zorluk için bu tarayıcıda ayrı saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
  $('#follow').onchange=e=>{scene.view.follow=prefs.follow=e.target.checked;save()}
  $('#role').onchange=e=>{prefs.tank=e.target.checked;save();prepare()}
  $('#hints').onchange=e=>{prefs.hints=e.target.checked;save()}
@@ -263,8 +288,8 @@ function impactSound(low){
 function updateHUD(s){
  const last=s.log.at(-1)
  const justHit=last&&s.t-last.t<.86
- const guard=s.block?1.5-s.t+s.blockStart:s.blockReady-s.t
- $('#guard').textContent=guard>0?(s.block?'Blok ':'Bekle ')+guard.toFixed(1)+' sn':''
+ const guard=s.block?s.rules.block-s.t+s.blockStart:s.blockReady-s.t
+ $('#guard').textContent=guard>0?(s.block?'Blok ':'Bekle ')+guard.toFixed(1)+' sn':s.pressure&&s.heldGuard?'Bloğu bırak':''
  $('#chain').textContent=s.streak>1?s.streak+' seri':''
  $('#health').textContent=s.raid?'♥'.repeat(s.life)+'♡'.repeat(3-s.life)+'  ·  '+Math.min(3,1+Math.floor(s.t/20))+' / 3':''
  $('#feedback').textContent=justHit?last.label:''
@@ -278,11 +303,11 @@ function updateHUD(s){
  if(left<=.42&&left>0&&!s.rang){
   s.rang=true;beep(272,.13)
  }
- const timed=prefs.hints&&s.until<lesson.length&&left>0
+ const timed=prefs.hints&&s.until<s.length&&left>0
  $('#cue').textContent=prefs.hints?s.msg+(timed?' · '+left.toFixed(1)+' sn':''):lesson.name
  $('#cue').classList.toggle('urgent',timed&&left<.65)
- $('#timebar').style.width=100*clamp(prefs.hints?(s.t-s.castStart)/Math.max(.01,s.until-s.castStart):s.t/lesson.length,0,1)+'%'
- $('#timer').textContent=Math.max(0,lesson.length-s.t).toFixed(1)+' sn'
+ $('#timebar').style.width=100*clamp(prefs.hints?(s.t-s.castStart)/Math.max(.01,s.until-s.castStart):s.t/s.length,0,1)+'%'
+ $('#timer').textContent=Math.max(0,s.length-s.t).toFixed(1)+' sn'
 }
 function frame(now){
  let dt=Math.min(.12,(now-previous)/1000)

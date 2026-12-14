@@ -42,6 +42,7 @@ function warnings(ctx,s,objects,clock,preview){
     let gr=c.createRadialGradient(x,z,Math.max(0,r-1.9),x,z,r+.64)
     gr.addColorStop(0,'#ad38ff00');gr.addColorStop(.57,'#8e23ff80');gr.addColorStop(.76,'#f584ffef');gr.addColorStop(1,'#912cff00')
     c.fillStyle=gr;c.fillRect(-13,-13,26,26)
+    if(w&&s.pressure){arc(x,z,r);stroke('#dc86ff4d',w*2)}
     arc(x,z,r);stroke('#f8aaff',.21);stroke('#fffaff',.105)
     arc(x,z,r*.998-.21);stroke('#e4adff',.035)
     c.beginPath()
@@ -55,7 +56,7 @@ function warnings(ctx,s,objects,clock,preview){
    case 'orb':
    case 'ally':
    case 'storm':
-    r=r||(kind==='ally'?.62:kind==='orb'?1.62:1.15)
+    r=r||(kind==='ally'?.62:kind==='orb'?s.rules.orb:1.15)
     color=color||'#db75ff'
     arc(x,z,r);fill(color,f||.31);stroke(color,.09)
     if(kind==='orb'&&o.assigned){
@@ -63,9 +64,9 @@ function warnings(ctx,s,objects,clock,preview){
      stroke('#fff',.14)
     }
     arc(x,z,r*.86);stroke('#ffffff99',.035)
-    if(kind!=='disk')objects(o)
+    if(kind!=='disk')objects(kind==='orb'?{...o,r}:o)
     if(o.assigned){
-     c.setLineDash([.21,.18]);arc(x,z,1.93);stroke('#fff',.08)
+     c.setLineDash([.21,.18]);arc(x,z,r+.31);stroke('#fff',.08)
     }
     break
    case 'donut':
@@ -178,6 +179,9 @@ function warnings(ctx,s,objects,clock,preview){
      for(let j=-23;j<24;j+=.72){c.moveTo(j,-w);c.lineTo(j+1,w)}
      stroke(color+'99',.045)
     }
+    break
+   case 'tile':
+    c.beginPath();c.rect(x-w,z-w,w*2,w*2);fill(color,f);stroke('#ffe1ff',.11)
     break
    case 'grid':
     for(let i=-10;i<=10;i+=4)for(let j=-10;j<=10;j+=4){
@@ -340,7 +344,9 @@ export function arena(canvas){
    g.children[0].material.color.set(o.c||'#ff3b56')
    g.children[1].material.color.set(o.c||'#ff3b56')
    const tube=g.userData.tube
-   tube.visible=k==='orb';tube.position.y=-g.position.y/2;tube.scale.y=g.position.y
+   tube.visible=k==='orb';tube.position.y=-g.position.y/2
+   const scale=k==='orb'?o.r/1.62:1
+   tube.scale.set(scale,g.position.y,scale)
    tube.material.uniforms.tint.value.set(o.c||'#ff3b56')
    g.rotation.y=Math.sin(time*2)*.5
    for(let j=2;j<5;j++)g.children[j].rotation.z=time+j*2
@@ -348,7 +354,8 @@ export function arena(canvas){
   if(k==='storm'){
    g.rotation.y=time*1.45
    const scale=o.scale
-   g.scale.set(scale,.34+.66*scale,scale)
+   const size=scale*(o.r||1.14)/1.14
+   g.scale.set(size,.34+.66*scale,size)
   }
  }
  beacon.material=beacon.material.clone()
@@ -413,14 +420,14 @@ export function arena(canvas){
    }
   })
   const t=s.t,nova=s.id==='patlama'
-  const flight=nova?clamp(t*1.7,0,1)*clamp((3.9-t)*1.6,0,1):0
+  const flight=nova?clamp(t*1.7,0,1)*clamp((s.blastEnd+.7-t)*1.6,0,1):0
   const lift=s.lift??flight*8
   const beating=s.hazards.some(o=>o.kind==='wave'&&o.r<2.4)
   const charge=s.windup??(s.hazards.some(o=>o.kind==='cone')?clamp(1-(s.until-s.t)/.72,0,1):0)
   boss.position.set(s.boss.x,.01+lift,s.boss.z-3*flight)
   boss.rotation.x=beating?.125:charge*-.09
   boss.scale.y*=1+charge*.065
-  impact.visible=!!s.nova||nova&&t>=2.8&&t<3.2
+  impact.visible=!!s.nova
   burstLight.intensity=impact.visible?196:0
   boss.rotation.y=s.turn??(s.id==='goz'?s.eye:0)
   dragon.animate(time,s)

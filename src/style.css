@@ -174,3 +174,25 @@ footer span:nth-child(3) kbd{min-width:40px}
 [data-mode=result] #prompt h2{text-shadow:0 2px 12px #000}
 @media(pointer:coarse),(max-width:650px){#powers{bottom:23%}#feedback{top:26%;font-size:14px}}
 @media(max-height:540px){#feedback{top:30%}#powers{bottom:4%}}
+
+/* Difficulty is a layout choice. Hide it during a pull instead of covering the arena. */
+#tempoLabel{display:flex;align-items:center;position:relative;color:#eee7ff}
+#tempoLabel svg{position:absolute;left:10px;pointer-events:none}
+#tempoLabel svg:last-child{left:auto;right:7px}
+[data-tempo=pressure] .tools #tempoLabel{color:#ffdfad;background:#22192be8;border-color:#ffcd8070}
+#tempo{min-width:150px}
+#tempo option{color:#faf6ff}
+@media(max-width:650px){
+ .tools:not(:has(#tempoLabel[hidden])) #status{display:none}
+ #tempo{min-width:0;padding-inline:27px 20px;font-size:11px}
+ #tempoLabel svg{left:7px}
+ .buttons:has(:nth-child(3)){gap:6px}
+ .buttons:has(:nth-child(3)) button{padding:0 10px;font-size:12px;gap:4px}
+}
+@media(max-width:375px){
+ .buttons:has(:nth-child(3)) button{padding:0 8px;font-size:11px}
+ .buttons:has(:nth-child(3)) svg{display:none}
+}
+@media(min-width:651px) and (max-width:1120px){
+ [data-mode=play] #status{display:none}
+}

@@ -1,6 +1,7 @@
 import {shrink,zikel,pizza,breath} from './patterns.js'
 export const orbHeight=left=>Math.max(.2,Math.min(5.6,.2+left*1.68))
 import {runRaid,makePlan} from './raid.js'
+import {learning,pressure as pressureRules,drills,drillPlan} from './tempo.js'
 export const dist = (a,b={x:0,z:0})=>Math.hypot(a.x-b.x,a.z-b.z)
 export const clamp = (v,a,b)=>Math.max(a,Math.min(b,v))
 export const point = (x,z)=>({x,z})
@@ -13,10 +14,13 @@ const blue='#49caff',red='#ff5366',mint='#63ffe5',danger='#ff627a',purple='#e087
 const TAU=Math.PI*2
 
 export class Session {
- constructor(lesson,tank=false,rng=Math.random,plan=null){
+ constructor(lesson,tank=false,rng=Math.random,plan=null,pressure=false){
   this.lesson=lesson
   this.id=lesson.id
   this.raid=this.id==='baskin'
+  this.pressure=pressure
+  this.rules=pressure?pressureRules:learning
+  this.length=pressure&&!this.raid?drills[this.id][0]:lesson.length
   this.tank=tank&&['kule','kule-halka','baskin'].includes(this.id)
   this.checks=new Set()
   this.log=[]
@@ -25,10 +29,10 @@ export class Session {
   this.lastHit=-10
   this.queuedJump=this.queuedDash=-10
   this.blockStart=-10;this.blockReady=0
-  if(this.raid)this.plan=plan||makePlan(rng)
+  this.plan=plan||(this.raid?makePlan(rng,pressure):drillPlan(rng,pressure))
   this.board=this.id.startsWith('bingo')
   this.square=lesson.phase===2||this.board
-  this.side=rng()>.5?1:-1
+  this.side=this.raid?1:this.plan.side
   this.color=this.side===1?red:blue
   this.boss=point(0,this.square?-10:-3)
   this.p=point(0,6)
@@ -45,10 +49,10 @@ export class Session {
   this.level=0
   this.caught=false
   this.done=false
-  this.tracker=point(-6,6)
+  this.tracker=point(pressure&&['firtina','hortum'].includes(this.id)?-6*this.side:-6,6)
   this.tiles=[]
   this.lock=[]
-  this.safeIndex=Math.floor(rng()*6)
+  this.safeIndex=this.raid?0:this.plan.safeIndex
   this.entered=null
   this.hazards=[]
   this.events(0)
@@ -78,9 +82,12 @@ export class Session {
   x/=mag; z/=mag
   if(jump)this.queuedJump=t
   if(dash)this.queuedDash=t
-  if(block&&!this.block&&t>=this.blockReady&&t-this.dash>.32)this.blockStart=t
-  if(this.block&&(!block||t-this.blockStart>=1.5))this.blockReady=t+.68
-  this.block=!!block&&t>=this.blockReady&&t-this.dash>.32&&t-this.blockStart<1.5
+  const rules=this.rules
+  // A held key cannot auto-renew a guard or queue it through recovery in raid practice.
+  if(block&&!this.block&&(!this.pressure||!this.heldGuard)&&t>=this.blockReady&&t-this.dash>.32)this.blockStart=t
+  this.heldGuard=!!block
+  if(this.block&&(!block||t-this.blockStart>=rules.block))this.blockReady=t+rules.rest
+  this.block=!!block&&t>=this.blockReady&&t-this.dash>.32&&t-this.blockStart<rules.block
   if(t-this.queuedJump<.125&&!this.block&&t-this.jump>.83){
    this.jump=t;this.queuedJump=-10
   }
@@ -89,13 +96,14 @@ export class Session {
   if(x||z)this.facing=Math.atan2(x,z)
   if(t-this.queuedDash<.115&&!this.block&&t>=this.nextDash){
    this.queuedDash=-10
-   this.dash=t;this.nextDash=t+2.5
+   this.dash=t;this.nextDash=t+rules.dash
    this.vec=polar(this.facing,17)
   }
-  this.evade=t-this.dash<.28
-  this.moving=!!(x||z||this.evade)
+  this.evade=t-this.dash<rules.evade
+  this.dashing=t-this.dash<.28
+  this.moving=!!(x||z||this.dashing)
   let speed=this.block?2.9:6.3
-  let vel=this.evade?this.vec:point(x*speed,z*speed)
+  let vel=this.dashing?this.vec:point(x*speed,z*speed)
   p.x+=dt*vel.x;p.z+=dt*vel.z
   if(this.square){
    let r=this.board?11.8:10.8
@@ -106,10 +114,10 @@ export class Session {
   }
   if(!this.board && this.id!=='zikel' && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
   this.events(dt)
-  if(t>=this.lesson.length)this.finish()
+  if(t>=this.length)this.finish()
  }
  events(dt){
-  const {t,p,id,side,boss:b}=this
+  const {t,p,id,side,boss:b,pressure:hard,rules}=this
   const h=this.hazards=[]
   const put=(kind,o,opts)=>h.push({kind,...o,...opts})
   const disk=(o,r,c,f=.22)=>put('disk',o,{r,c,f})
@@ -125,14 +133,14 @@ export class Session {
    for(const start of times){
     const r=(t-start)*speed
     if(r<0||r>27)continue
-    put('wave',origin,{r})
+    put('wave',origin,{r,w:rules.wave})
     const gap=dist(p,origin)-r,key='wave'+start
     if(this.checks.has(key))continue
-    if(Math.abs(gap)<.42&&this.level<.42){
+    if(Math.abs(gap)<rules.wave&&this.level<rules.clearance){
      const age=t-this.jump
-     this.resolve(key,age<.08?'Geç zıpladın. Halkaya biraz daha erken gir.':age<1.24?'Erken zıpladın. Halka geçmeden yere indin.':'Halka sana yerdeyken ulaştı. Biraz yaklaşınca zıpla.')
-    }else if(gap<=-.42){
-     const ms=Math.round(1000*(t-this.jump-.395-.42/speed))
+     this.resolve(key,age<(hard?.13:.08)?'Geç zıpladın. Halkaya biraz daha erken gir.':age<1.24?'Erken zıpladın. Halka geçmeden yere indin.':'Halka sana yerdeyken ulaştı. Biraz yaklaşınca zıpla.')
+    }else if(gap<=-rules.wave){
+     const ms=Math.round(1000*(t-this.jump-.395-rules.wave/speed))
      this.resolve(key,'',Math.abs(ms)<=95?'Kusursuz atlayış':'Halka geçildi')
     }
    }
@@ -140,10 +148,10 @@ export class Session {
   const orb=(o,when,isRed=false,assigned=true)=>{
    const key='orb'+when,left=when-t
    if(assigned&&this.checks.has(key))return
-   const inside=dist(p,o)<=1.62
+   const inside=dist(p,o)<=rules.orb
    const airborne=assigned&&left>0&&inside&&this.level>.42&&orbHeight(left)<=this.level+.4&&(!isRed||this.block)
    if(left>0&&!airborne){
-    put('orb',o,{c:isRed?red:blue,left,assigned})
+    put('orb',o,{c:isRed?red:blue,left,assigned,r:rules.orb})
     if(!assigned)friend(o)
    }else if(assigned){
     const miss=!inside?'Küre yere düştü. Boş kulenin içinde bekle.':isRed&&!this.block?'Kırmızı küre indiğinde blok açık değildi.':''
@@ -151,30 +159,36 @@ export class Session {
     this.resolve(key,miss,airborne?'Havada yakaladın':isRed?'Blok • kırmızı küre':'Küre yakalandı')
    }
   }
-  const tornado=(o,key)=>{
-   put('storm',o,{scale:id==='daralma'?.34+.52*clamp((t-4.42)/1.48,0,1):1})
-   if(dist(p,o)<1.14&&this.raid){if(!this.evade)this.resolve(key,'Hortuma yakalandın')}
-   else if(dist(p,o)<1.14)hit(id==='daralma'?'Hortuma yakalandın. İki okun arasında bekle, hortumlar kuleyi geçince küreye koş.':'Hortuma yakalandın. Dışarı doğru geniş bir yay çiz.')
+  const tornado=(o,key,radius=1.14)=>{
+   put('storm',o,{r:radius,scale:id==='daralma'?.34+.52*clamp((t-(hard?3.86:4.42))/1.48,0,1):1})
+   if(dist(p,o)<radius&&this.raid){if(!this.evade)this.resolve(key,'Hortuma yakalandın')}
+   else if(dist(p,o)<radius)hit(id==='daralma'?'Hortuma yakalandın. İki okun arasında bekle, hortumlar kuleyi geçince küreye koş.':'Hortuma yakalandın. Dışarı doğru geniş bir yay çiz.')
   }
   const chase=()=>{
    const q=this.tracker
-   Object.assign(q,offset(q,polar(angle(p,q),dt*3.4)))
+   Object.assign(q,offset(q,polar(angle(p,q),dt*(hard?4.28:3.4))))
    tornado(q)
   }
-  cue(this.lesson.goal,this.lesson.length)
+  cue(this.lesson.goal,this.length)
   if(this.raid)return runRaid(this,dt,{put,disk,cone,cue,tornado,waves,orb,band})
+  const {delay,gap}=this.plan
+  const waveSpeed=hard?10.25:8.5
+  const spacing=hard?1.08+gap*.24:1.47
   switch(id){
-   case 'halka':
-    waves([1.25,2.72])
-    const contact=dist(p,b)/8.5
-    const first=contact+1.25,second=contact+2.72
+   case 'halka':{
+    const start=hard?.96+delay*.38:1.25
+    waves([start,start+spacing],waveSpeed)
+    const first=dist(p,b)/waveSpeed+start,second=first+spacing
     if(t<first)cue('İlk halkayı atla',first)
     else if(t<second)cue('İkinci halkayı atla',second)
-    else cue('İki halkayı da geçtin',6.2)
+    else cue('İki halkayı da geçtin',this.length)
     break
+   }
    case 'kule':
    case 'kule-halka':{
-    const combo=id==='kule-halka',swap=!combo&&t>=4.75,at=combo?3.8:swap?8.6:4.4
+    const combo=id==='kule-halka',first=hard?2.77+.29*delay:4.4
+    const swap=!combo&&t>=first+(hard?.24:.35)
+    const at=combo?(hard?3.2+delay*.25:3.8):swap?(hard?first+2.82+gap*.26:8.6):first
     if(swap&&!this.swapped){this.caught=false;this.swapped=true}
     if(swap)this.turn=side*Math.PI/2
     const free=this.tank?0:side===1?4:3
@@ -186,131 +200,156 @@ export class Session {
      positions[7-free]=point(side*5,3)
     }
     positions.forEach((o,i)=>orb(o,at,i===0,i===free))
-    cue(this.caught?(combo?'İkinci halkayı atla':'Küre yakalandı'):(this.tank?'Kırmızı küre • Q ile blokla':combo?'Kuleye gir • halkayı atla':at-t<1.25?'Space • havada yakala':positions[free].x>0?'Sağdaki boş kuleye git':'Soldaki boş kuleye git'),this.caught?this.lesson.length:at)
-    if(combo)waves([3.8-dist(positions[this.tank?0:3],b)/8.5,5.25-dist(positions[this.tank?0:3],b)/8.5])
+    cue(this.caught?(combo?'İkinci halkayı atla':'Küre yakalandı'):(this.tank?'Kırmızı küre • Q ile blokla':combo?'Kuleye gir • halkayı atla':at-t<1.25?'Space • havada yakala':positions[free].x>0?'Sağdaki boş kuleye git':'Soldaki boş kuleye git'),this.caught?this.length:at)
+    if(combo){
+     const launch=at-dist(positions[free],b)/waveSpeed
+     waves([launch,launch+(hard?spacing:1.45)],waveSpeed)
+    }
     break
    }
    case 'daralma':return shrink(this,{put,disk,cue,orb,tornado})
    case 'goz':{
     const team=[point(-1,3),point(1,3),point(0,4)]
+    const lock=hard?1.72+delay*.28:2.7,at=hard?lock+.94+gap*.1:4.5,width=hard?1.31:1.1
     team.forEach(o=>friend(o))
-    if(t<2.7)this.eye=angle(p,b)
-    cone(this.eye,1.1,t<2.7?.22:.5)
-    if(t<2.7)put('eye',p,{})
-    cue(t<2.7?'Gözü gruptan uzaklaştır':'Kilitlendi • koniden çık',t<2.7?2.7:4.5)
-    if(t>=4.5){
-     if(team.some(o=>inCone(o,b,this.eye,1.1)))this.finish('Nefesi grubun üzerine bıraktın. Kilitten önce yana açıl.')
-     else if(inCone(p,b,this.eye,1.1))hit('Kilitlenen koniden çıkamadın.')
+    if(t<lock)this.eye=angle(p,b)
+    cone(this.eye,width,t<lock?.22:.5)
+    if(t<lock)put('eye',p,{})
+    cue(t<lock?'Gözü gruptan uzaklaştır':'Kilitlendi • koniden çık',t<lock?lock:at)
+    if(t>=at){
+     if(team.some(o=>inCone(o,b,this.eye,width)))this.finish('Nefesi grubun üzerine bıraktın. Kilitten önce yana açıl.')
+     else if(inCone(p,b,this.eye,width))hit('Kilitlenen koniden çıkamadın.')
     }
     break
    }
    case 'darbe':{
-    if(t<2)this.mark={...p}
+    const lock=hard?1.48+delay*.34:2,first=hard?lock+.79:3.25,second=hard?first+1.1+gap*.18:4.75
+    const r=hard?3.78:3.4
+    if(t<lock)this.mark={...p}
     const m=this.mark
     for(const s of [-1,1]){
      const o=point(s*4,2)
      friend(o);disk(o,2.25,purple)
-     if(t>2&&dist(o,m)<4.5)this.finish('Alanlar çakıştı. Kilitten önce gruptan uzaklaş.')
+     if(t>=lock&&dist(o,m)<(hard?r+2.25:4.5))this.finish('Alanlar çakıştı. Kilitten önce gruptan uzaklaş.')
     }
-    const strike=t>=3.25&&t<3.5||t>=4.75&&t<5
-    if(t<5)disk(m,3.4,purple,strike?.95:t<2?.18:.42)
-    cue(t<2?'Dağıl • alan seni takip ediyor':t<3.5?'Kilitlendi • dışarı çık':'İkinci darbeyi bekle',t<2?2:t<3.5?3.25:4.75)
-    if(strike&&dist(p,m)<3.4)hit('İki darbe de aynı yere gelir. İkincisi bitene kadar dışarıda kal.',true)
+    const strike=t>=first&&t<first+.25||t>=second&&t<second+.25
+    if(t<second+.25)disk(m,r,purple,strike?.95:t<lock?.18:.42)
+    cue(t<lock?'Dağıl • alan seni takip ediyor':t<first+.25?'Kilitlendi • dışarı çık':'İkinci darbeyi bekle',t<lock?lock:t<first+.25?first:second)
+    if(strike&&dist(p,m)<r)hit('İki darbe de aynı yere gelir. İkincisi bitene kadar dışarıda kal.',true)
     break
    }
-   case 'patlama':
-    if(t<3.2){
-     if(t<2.8)disk(point(0,0),9.3*t/2.8,danger,.31)
-     disk(point(0,0),9.3,purple,t>2.8?.85:.32)
-     cue('Dış kuşağa çık',2.8)
-     if(t>=2.8&&dist(p)<9.3)this.finish('Patlamaya yakalandın. Dış sınıra '+(9.3-dist(p)).toFixed(1)+' birim kaldı.')
+   case 'patlama':{
+    const blast=hard?1.85+delay*.25:2.8,end=hard?blast+.52:3.2
+    const retreat=hard?end+1.18:5.7,outer=hard?10.25:9.3,inner=hard?5.6:6.5
+    this.nova=t>=blast&&t<end
+    this.blastEnd=end
+    if(t<end){
+     if(t<blast)disk(point(0,0),outer*t/blast,danger,.31)
+     disk(point(0,0),outer,purple,this.nova?.85:.32)
+     cue(this.nova?'Dışarıda kal':'Dış kuşağa çık',this.nova?end:blast)
+     if(this.nova&&dist(p)<outer)this.finish('Patlamaya yakalandın. Dış sınıra '+(outer-dist(p)).toFixed(1)+' birim kaldı.')
     }else{
-     put('donut',point(0,0),{r:6.5,c:purple})
+     put('donut',point(0,0),{r:inner,c:purple})
      this.resolve('blast','','Patlamadan çıktın')
-     cue('Merkeze dön',5.7)
-     if(t>=5.7&&dist(p)>6.5)this.finish('Dış kuşak kapandı. Patlamadan sonra merkeze dön.')
+     cue('Merkeze dön',retreat)
+     if(t>=retreat&&dist(p)>inner)this.finish('Dış kuşak kapandı. Patlamadan sonra merkeze dön.')
     }
     break
-   case 'hortum':
+   }
+   case 'hortum':{
     chase()
     for(const s of [-1,1])friend(point(s,0))
     if(dist(this.tracker)<2.6)this.finish('Hortumu gruba getirdin. Dışarıdan dolaş.')
+    const cycle=hard?2.65:3.1,phase=t%cycle,hitAt=cycle-.3
+    const angle=hard?(Math.floor(t/cycle)%2)*Math.PI/4:0,w=hard?1.8:1.5
     for(let i=0;i<2;i++){
-     band(i*Math.PI/2,1.5,purple)
-     if(t%3.1>2.8&&Math.abs(i?p.x:p.z)<1.5)hit('Artının üzerinde kaldın. Çapraz boşluğa geç.')
+     const a=angle+i*Math.PI/2
+     band(a,w,purple)
+     if(phase>hitAt&&Math.abs(p.z*Math.cos(a)-p.x*Math.sin(a))<w)hit('Artının üzerinde kaldın. İki kolun arasına geç.')
     }
-    cue('Hortumu dışarı çek • çapraza geç',Math.min(10,t-t%3.1+2.8))
+    cue('Hortumu dışarı çek • boşluğa geç',Math.min(this.length,t-phase+hitAt))
     break
-   case 'firtina':
-    chase();tornado(point(7-t*2,1))
-    waves([1.4,3.1])
+   }
+   case 'firtina':{
+    const start=hard?1.14+.29*delay:1.4
+    chase();tornado(point(hard?side*(8-t*2.9):7-t*2,hard?2.5:1))
+    waves([start,start+(hard?spacing:1.7)],waveSpeed)
     break
+   }
    case 'zikel':return zikel(this,{put,cue})
-   case 'renk':
+   case 'renk':{
     this.aura=this.color
+    const lock=hard?1.56+delay*.27:2.5,start=hard?lock-.25:2.25
     for(const s of [-1,1])for(const z of [0,4,8]){
      const o=point(s*4,z)
      friend(o,s===1?red:blue)
-     if(t>2.5&&s!==side&&dist(o,p)<3)this.finish('Karşı renge fazla yaklaştın.')
+     if(t>lock&&s!==side&&dist(o,p)<3)this.finish('Karşı renge fazla yaklaştın.')
     }
-    if(t>2.5&&p.x*side<1.2)this.finish('Ayrım çizgisini geçtin. Mavi batıda, kırmızı doğuda.')
-    cue((side===1?'Kırmızı • doğuya':'Mavi • batıya')+(t>2.5?' • halkaları atla':''),t<2.5?2.5:8)
-    waves([2.25,3.85])
+    if(t>lock&&p.x*side<(hard?2.5:1.2))this.finish('Ayrım çizgisini geçtin. Mavi batıda, kırmızı doğuda.')
+    if(hard)band(Math.PI/2,2.5,danger)
+    cue((side===1?'Kırmızı • doğuya':'Mavi • batıya')+(t>lock?' • halkaları atla':''),t<lock?lock:this.length)
+    waves([start,start+(hard?spacing:1.6)],waveSpeed)
     break
+   }
    case 'nefes':return breath(this,{put,disk,cue,hit})
    case 'kanat':return pizza(this,{put,cue})
    case 'koruma':{
     this.aura=this.color
     const spaces=[[5,5],[8,-1],[3,-3],[7,-7],[2,9]]
-    const [col,row]=spaces[this.safeIndex%spaces.length]
+    const [col,row]=spaces[this.safeIndex%spaces.length],radius=hard?1.22:1.55,life=hard?.95:1.5
     const target=point(col*side,row)
     for(const s of [-1,1])for(const [x,z] of spaces){
      const q=point(x*s,z),c=s>0?red:blue
-     disk(q,1.55,c)
+     disk(q,radius,c)
      if(dist(q,target)>.1)friend(q,c)
     }
-    if(dist(p,target)<=1.55&&this.entered===null)this.entered=t
-    cue((side>0?'Kırmızı':'Mavi')+' • '+(t<6.5?'yakında bekle':'şimdi gir'),8)
-    if(this.entered!==null&&t-this.entered>1.5)this.finish('Erken girdin. Koruma 1,5 saniye sürüyor.')
-    if(t>=8&&dist(p,target)>1.55)this.finish('Rengindeki boş alanın içinde değildin.')
+    if(dist(p,target)<=radius&&this.entered===null)this.entered=t
+    cue((side>0?'Kırmızı':'Mavi')+' • '+(t<this.length-life?'yakında bekle':'şimdi gir'),this.length)
+    if(this.entered!==null&&Math.min(t,this.length)-this.entered>life)this.finish('Erken girdin. Koruma '+(hard?'0,95':'1,5')+' saniye sürüyor.')
+    if(t>=this.length&&dist(p,target)>radius)this.finish('Rengindeki boş alanın içinde değildin.')
     break
    }
    case 'bingo':
    case 'bingo-2':{
-    const second=id==='bingo-2',at=second?5:9
+    const second=id==='bingo-2',at=hard?(second?3.94:6.52)+.18*gap:second?5:9
+    const escape=hard?.69:.95,wall=hard?4.6:5.6
     const cells=[point(-6,-6),point(6,-6),point(6,6),point(-6,6),point(2,-6),point(6,2)]
-    const lockTimes=second?[1.9,6.6]:[1.9,4.6]
+    const lockTimes=hard?[1.36+.24*delay,second?5.24+.21*gap:3.59]:second?[1.9,6.6]:[1.9,4.6]
     for(const [i,start] of lockTimes.entries()){
      if(t<start-1.91)continue
      if(t>=start&&!this.lock[i])this.lock[i]=tile(p)
      const q=this.lock[i]||tile(p)
-     if(t<start+.95)disk(q,1.96,purple,this.lock[i]?.58:.22)
+     if(t<start+escape){
+      if(hard)put('tile',q,{w:2,c:purple,f:this.lock[i]?.58:.22})
+      else disk(q,1.96,purple,this.lock[i]?.58:.22)
+     }
      else if(!this.tiles[i]){
-      if(dist(p,q)<1.98)this.finish('İşaret sabitlendiğinde kareden çıkmalısın.')
+      if(hard?dist(tile(p),q)<1:dist(p,q)<1.98)this.finish('İşaret sabitlendiğinde kareden çıkmalısın.')
       else if(i&&dist(this.tiles[0],q)<1)this.finish('Aynı kareye iki kez vurdun. Yeni kare seç.')
       this.tiles[i]=q
       this.resolve('tile'+i,'','Kare açıldı')
      }
     }
-    if(!second&&t>5.6&&t<7.3){
+    if(!second&&t>wall&&t<wall+(hard?1.36:1.7)){
      band(0,1.85,danger)
-     if(t>7&&Math.abs(p.z)<1.85)hit('Orta şeritte kaldın.')
+     if(t>wall+(hard?1.06:1.4)&&Math.abs(p.z)<1.85)hit('Orta şeritte kaldın.')
     }
-    if(second)waves([6.9,8.7],6,point(0,-10))
-    const found=this.tiles.length>=2
+    if(second)waves(hard?[5.67,5.67+spacing]:[6.9,8.7],hard?8.3:6,point(0,-10))
+    const found=this.tiles.length>=2&&(!hard||t>=this.length-3.25)
     const safe=cells.filter(c=>!this.tiles.some(v=>dist(c,v)<1))
     const dest=safe[this.safeIndex%safe.length]
     put('grid',point(0,0),{dest:found?dest:null,tiles:this.tiles})
-    const target=point(-6,2)
-    if(t>=(second?1.9:5.6))orb(target,at)
-    if(t>=lockTimes[0]&&t<lockTimes[0]+.95&&!second)cue('İşaret sabit • kareden çık',lockTimes[0]+.95)
+    const target=point(hard?6*side:-6,2)
+    if(t>=(second?lockTimes[0]:wall))orb(target,at)
+    if(t>=lockTimes[0]&&t<lockTimes[0]+escape&&!second)cue('İşaret sabit • kareden çık',lockTimes[0]+escape)
     else if(t<lockTimes[0])cue('İlk kareye işaret bırak',lockTimes[0])
     else if(second&&!this.caught)cue('Hemen mavi küreye koş',at)
     else if(t<lockTimes[1])cue('Yeni kareye geç',lockTimes[1])
-    else if(!found)cue('İşaret sabit • kareden çık',lockTimes[1]+.95)
+    else if(this.tiles.length<2)cue('İşaret sabit • kareden çık',lockTimes[1]+escape)
     else if(!this.caught)cue('Mavi küreyi al',at)
-    else cue('Parlayan kareye sığın'+(second?' • halkaları atla':''),15)
-    if(t>=15&&(!found||Math.max(Math.abs(dest.x-p.x),Math.abs(dest.z-p.z))>2))this.finish('Süre bittiğinde güvenli karede değildin.')
+    else if(!found)cue(second?'Halkaları atla • kareyi bekle':'Ekibin bulacağı kareyi bekle',this.length-3.25)
+    else cue('Parlayan kareye sığın'+(second?' • halkaları atla':''),this.length)
+    if(t>=this.length&&(!found||Math.max(Math.abs(dest.x-p.x),Math.abs(dest.z-p.z))>2))this.finish('Süre bittiğinde güvenli karede değildin.')
     break
    }
   }

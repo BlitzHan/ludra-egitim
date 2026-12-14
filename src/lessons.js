@@ -4,7 +4,7 @@ export const lessons = [
  ['kule','Küre yakalama',27,9,'Boş kuleye gir. Küre yaklaşınca Space ile havada yakala. Sonra diğer kuleye koş.','Mavi küreye zıplayıp dokunduğun an kuleden ayrılabilirsin. Yerde beklersen küre indiğinde alırsın. Kırmızı için temas anında Q ile blokla.'],
  ['daralma','Arena daralması',41,9.8,'Kesikli çemberin içine gir. İnişten kaç, hortumlar geçince boş küreyi al.','Mor sınır içeri ilerlerken turuncu iniş alanının dışında kal. Ejderha tekrar havalanınca iki okun arasına yerleş. Hortumlar kürenin önünden geçtikten sonra beyaz işaretli kuleye git.'],
  ['goz','Göz işareti',58,5,'Bakışı ekipten uzağa çevir. Koni sabitlenince yana kaç.','Göz sende. İşaret seni takip ederken takım arkadaşlarını koninin dışında tut. Kilitten önce kaçarsan saldırı seni izler.'],
- ['darbe','Çift darbe',101,6,'Mor alan sabitlenince dışına çık. İkinci vuruşa kadar geri dönme.','İlk iki saniyede arkadaşlarından uzaklaş. İşaret durunca koş veya Shift ile atıl. Aynı alan ikinci kez patlar.'],
+ ['darbe','Çift darbe',101,6,'Mor alan sabitlenince dışına çık. İkinci vuruşa kadar geri dönme.','İşaret sabitlenmeden arkadaşlarından uzaklaş. İşaret durunca koş veya Shift ile atıl. Aynı alan ikinci kez patlar.'],
  ['patlama','Merkez patlaması',75,6,'Dış çembere çık, patlamadan sonra merkeze dön.','Merkezdeki patlama bitene kadar ince dış kuşakta kal. Sonra dış kuşak kapanırken hemen geri dön.'],
  ['hortum','Hortum takibi',85,10,'Hortumu ekipten uzak tut. Artı şeklindeki saldırılarda çapraza geç.','Hortum seni kovalıyor. Dıştan dönerek takip ettir. Zemin işareti dolduğunda dört kolun arasında kal.'],
  ['bingo','Bingo I',169,15,'İki farklı kare aç, mavi küreyi al ve parlayan kareye sığın.','Daire sabitlenince komşu kareye geç. Eski karede patlama olur. İki kare açtığında ekip kalanları tarar. Orta şeritten kaç ve küreyi aldıktan sonra güvenli kareye gir.'],
@@ -15,7 +15,7 @@ export const lessons = [
  ['nefes','Süpüren nefes',278,9.1,'Okları takip ederek yeşil kenara koş. Nefes bitince ayaklarının altındaki daireden çık.','Ejderha bir kenardan başlayıp zemini mor nefesle tarar. Yerdeki oklar seni karşıdaki yeşil alana götürür. Nefes kaybolunca tüm zemin açılır. Ayaklarının altındaki daire sabitlenince uzaklaş ve iki darbe bitene kadar geri dönme.'],
  ['bingo-2','Bingo II',297,15,'İlk kareden sonra küreye koş. Halkaları atla ve güvenli kareyi bul.','Küre erken iniyor. Bir kare açıp hemen küreyi al, ardından ikinci kareyi aç. Dalgaları atlarken takımın bulduğu güvenli kareye geç.'],
  ['kanat','Pasta dilimi',327,5.6,'Mor alanın dışındaki dilime gir. İlk vuruş bitince karşı dilime koş.','Ejderhaya yakın durursan karşı tarafa daha kısa yoldan geçersin. İlk kanat yere vurunca boş dilim taraf değiştirir. İstersen her darbe için ayrı ayrı Q ile blok aç.'],
- ['koruma','Renkli sığınak',380,8,'Kendi rengindeki boş alana son bir saniyede gir.','Dolu alanları takım arkadaşlarına bırak. Koruma girişte başlar ve 1,5 saniye sürer. Yakında bekle ve süre dolmadan içeri adım at.']
+ ['koruma','Renkli sığınak',380,8,'Kendi rengindeki boş alana son bir saniyede gir.','Dolu alanları takım arkadaşlarına bırak. Koruma alana ilk girişinde başlar, çıkıp girince yenilenmez. Yakında bekle ve süre dolmadan içeri adım at.']
 ].map(([id,name,video,length,goal,guide],i)=>({id,name,video,length,goal,guide,phase:i<8?1:2,i}))
 export const clock = sec => [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
 export const videoURL = sec => 'https://www.youtube.com/watch?v=Nd3V3NMU6KA&t='+sec+'s'

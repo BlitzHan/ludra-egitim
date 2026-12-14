@@ -3,7 +3,7 @@ import {strict as assert} from 'node:assert'
 import {lessons} from '../src/lessons.js'
 
 const url=process.argv[2]||new URL('../Ludra.html',import.meta.url).href
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--enable-unsafe-swiftshader']})
 const errors=[]
 async function launch(mobile=false){
  const page=await browser.newPage(mobile?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1366,height:768}})
@@ -12,6 +12,7 @@ async function launch(mobile=false){
  page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await page.goto(url,{waitUntil:'networkidle'})
  await page.locator('#prompt .primary').waitFor()
+ await page.selectOption('#tempo','learning')
  return page
 }
 try{
@@ -29,6 +30,8 @@ try{
  await page.waitForSelector('[data-mode="result"]',{timeout:10000})
  assert.equal(await page.locator('#prompt h2').innerText(),'Başarılı')
  await page.reload()
+ assert.equal(await page.inputValue('#speed'),'.75')
+ assert.equal(await page.inputValue('#tempo'),'learning')
  assert.equal(await page.locator('#count').textContent(),'1 / '+lessons.length)
  await page.keyboard.press('r')
  await page.keyboard.press('p')
