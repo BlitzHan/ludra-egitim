@@ -20,6 +20,8 @@
  <div id="scrim"></div>
  <aside>
   <div class="summary"><div>Mekanikler <span id="count"></span></div><div class="progress"><div id="done"></div></div></div>
+  <a href="#/kick" id="kick">Kick provası</a>
+  <a href="#/baskin" id="raid">Baskın provası <small>60 sn</small></a>
   <a href="#/ekip" id="rehearse">Ekip provası</a>
   <nav aria-label="Mekanikler"></nav>
  </aside>
@@ -30,6 +32,7 @@
    <button id="guide">Nasıl oynanır?</button>
    <a id="reference" target="_blank" rel="noopener"></a>
   </section>
+  <div id="drills" hidden></div>
   <section id="game" aria-label="Antrenman alanı">
    <canvas aria-label="Üç boyutlu arena"></canvas>
    <div class="shade"></div>
@@ -42,6 +45,9 @@
    </div>
    <div id="north" hidden><span>↑</span>Kuzey</div>
    <div id="cast"><div><b id="cue"></b><span id="timer"></span></div><div class="progress"><div id="timebar"></div></div></div>
+   <div id="pulse"></div>
+   <div id="feedback" aria-live="polite"></div>
+   <div id="powers"><span id="health"></span><span id="chain"></span><span id="guard"></span></div>
    <div id="prompt" aria-live="polite"></div>
    <div id="touch"><div id="pad"><span></span></div><div id="actions"><button data-k="KeyQ">Blok</button><button id="dash" data-k="ShiftLeft">Kaç</button><button data-k="Space">Zıpla</button></div></div>
   </section>

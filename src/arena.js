@@ -51,6 +51,8 @@ function warnings(ctx,s,objects,clock,preview){
     }
     stroke('#ffdcffaf',.039);objects(o);break
    }
+   case 'outline':
+    arc(x,z,r);stroke('#f9fffc',.084);break
    case 'disk':
    case 'orb':
    case 'ally':
@@ -58,6 +60,10 @@ function warnings(ctx,s,objects,clock,preview){
     r=r||(kind==='ally'?.62:kind==='orb'?1.62:1.15)
     color=color||'#db75ff'
     arc(x,z,r);fill(color,f||.31);stroke(color,.09)
+    if(kind==='orb'&&o.assigned){
+     c.beginPath();c.arc(x,z,r+.31,-Math.PI/2,-Math.PI/2+tau*clamp(1-o.left/4,0,1))
+     stroke('#fff',.14)
+    }
     arc(x,z,r*.86);stroke('#ffffff99',.035)
     if(kind!=='disk')objects(o)
     if(o.assigned){
@@ -66,9 +72,12 @@ function warnings(ctx,s,objects,clock,preview){
     break
    case 'donut':
     arc(x,z,r);stroke(color,.1);c.rect(-13,-13,26,26);c.fillStyle=color+'70';c.fill('evenodd');break
-   case 'cone':
-    c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,34,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f);stroke(color)
+   case 'cone':{
+    const boost=clamp(1-(s.until-s.t)/.64,0,1)
+    c.shadowBlur=8+boost*12;c.shadowColor=color
+    c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,34,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f+boost*.16);stroke(color,.08+boost*.12)
     break
+   }
    case 'sweep':
     c.scale(o.side,1);c.fillStyle=color+'60';c.fillRect(-13,-13,19.2,26);c.fillStyle=color+'a0';c.fillRect(-13,-13,o.k+13,26)
     c.fillStyle='white';c.fillRect(o.k,-12,.1,24);break
@@ -103,6 +112,7 @@ function warnings(ctx,s,objects,clock,preview){
 }
 export function arena(canvas){
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.1,320)
  const bg=new T.Mesh(new T.CylinderGeometry(108,108,164,64,1,true),new T.MeshBasicMaterial({map:skyMap(),side:T.BackSide,fog:false}))
  bg.renderOrder=-6;scene.add(bg)
@@ -179,7 +189,17 @@ export function arena(canvas){
  const waveGeo=new T.TorusGeometry(1,.006,6,150)
  function create(kind){
   const g=new T.Group()
-  if(kind==='wave'){
+  if(kind==='bolt'){
+   const verts=[]
+   for(let j=0;j<18;j++){
+    const h=j*.4
+    verts.push(new T.Vector3(Math.random()*.42-.21,h,Math.random()*.46-.23))
+   }
+   const bolt=part(g,new T.TubeGeometry(new T.CatmullRomCurve3(verts),32,.045,4,false),'!#ffefff',0,0,0,1)
+   bolt.material=bolt.material.clone()
+   glow(g,0,.25,0,'#ca3bff',5)
+   glow(g,0,1.75,0,'#944dff',2.8)
+  }else if(kind==='wave'){
    part(g,waveGeo,'!#ffdcff',0,.12,0,1).rotation.x=Math.PI/2
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:250},(_,i)=>[Math.sin(i*2.4),Math.random()**3*.65,Math.cos(i*2.4)]).flat(),3))
@@ -214,6 +234,12 @@ export function arena(canvas){
   used[k]=i+1;pool[k]??=[]
   const g=pool[k][i]??=create(k)
   g.visible=true;g.position.set(o.x,0,o.z)
+  if(k==='bolt'){
+   const fade=clamp(1-o.age*1.25,0,1)
+   g.rotation.y=time*13;g.scale.set(1,fade,1)
+   g.children[0].visible=fade>.32
+   g.children[1].material.opacity=fade;g.children[2].material.opacity=.65*fade
+  }
   if(k==='wave')g.scale.set(o.r,1,o.r)
   if(k==='ally'){
    g.children[1].material.color.set(o.c)
@@ -250,8 +276,8 @@ export function arena(canvas){
    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
-  const close=preview&&s.id!=='ekip'&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
-  const tactical=s.board||s.id==='zikel'||s.id==='koruma'||s.id==='ekip'
+  const close=preview&&!s.lesson.kick&&s.id!=='ekip'&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
+  const tactical=s.lesson.kick||s.raid||s.board||s.id==='zikel'||s.id==='koruma'||s.id==='ekip'
   const follow=!tactical&&!preview&&view.follow
   const factor=Math.max(1,(close?1.18:s.square?1.23:1.14)/camera.aspect)*view.zoom
   const targetZoom=preview&&close?1:follow?(s.square?.53:.74):0
@@ -267,6 +293,11 @@ export function arena(canvas){
   target.y+=close?.27:0
   if(follow&&!s.square)distance-=4.4*blend
   camera.position.set(Math.sin(view.yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(view.yaw)*Math.cos(pitch)*distance).add(target)
+  const shake=clamp(1-(s.t-s.lastHit)/.24,0,1)
+  if(shake&&!reducedMotion){
+   camera.position.x+=Math.sin(s.t*146)*shake*.22
+   camera.position.y+=Math.cos(s.t*122)*shake*.2
+  }
   camera.lookAt(target)
   magic.update(s,time,camera);defend(s)
   floors[0].visible=!s.square;floors[1].visible=s.square
@@ -274,6 +305,7 @@ export function arena(canvas){
   const turn=s.facing-player.g.rotation.y
   player.g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(preview?1:1-Math.exp(-22*dt))
   player.animate(time,s)
+  player.g.rotation.x=s.evade?.54:s.moving?.12:0
   beacon.renderOrder=10;beacon.material.depthTest=false;beacon.material.transparent=true
   beacon.rotation.y=time*2
   beacon.material.color.set(s.aura||cyan)
@@ -298,13 +330,23 @@ export function arena(canvas){
   const raid=s.id==='ekip',nova=s.id==='patlama'
   const t=s.t-(raid?9.4:0)
   const flight=raid||nova?clamp(t*1.7,0,1)*clamp(((raid?3.55:3.9)-t)*1.6,0,1):0
-  boss.position.set(s.boss.x,.01+flight*8,s.boss.z-3*flight)
-  impact.visible=(raid||nova)&&t>=(raid?2.05:2.8)&&t<(raid?2.95:3.2)
+  const lift=s.raid||s.lesson.kick?s.lift:flight*8
+  const beating=s.hazards.some(o=>o.kind==='wave'&&o.r<2.4)
+  const charge=s.windup??(s.hazards.some(o=>o.kind==='cone')?clamp(1-(s.until-s.t)/.72,0,1):0)
+  boss.position.set(s.boss.x,.01+lift,s.boss.z-3*flight)
+  boss.rotation.x=beating?.125:charge*-.09
+  boss.scale.y*=1+charge*.065
+  impact.visible=!!s.nova||(raid||nova)&&t>=(raid?2.05:2.8)&&t<(raid?2.95:3.2)
   burstLight.intensity=impact.visible?196:0
   boss.rotation.y=(s.id==='goz'||(raid&&s.t>=4&&s.t<8.1))?s.eye:s.id==='acilis'?Math.PI:s.id==='nefes'?-s.side*.65:0
+  if(s.turn!==undefined)boss.rotation.y=s.turn
   dragon.animate(time,s)
+  dragon.neck.rotation.x-=charge*.32
+  dragon.wings.forEach((m,i)=>m.rotation.z+=(i?-1:1)*(charge*.24+(lift>0?.24*Math.sin(s.t*9):0)))
   dragon.neck.rotation.x-=flight*.23
-  flame.material.opacity=.49+.19*Math.sin(time*3.3)
+  flame.material.opacity=.44+.16*Math.sin(time*3.3)+.53*charge
+  flame.scale.setScalar(2.7+charge*2.9)
+  light.intensity=beating?108:32+64*charge
   stars.rotation.y=time*.012;stars.position.y=Math.sin(time*.34)*1.5
   for(let k in pool){used[k]=0;for(let m of pool[k])m.visible=false}
   warnings(field.image.getContext('2d'),s,objects,time,preview);field.needsUpdate=true

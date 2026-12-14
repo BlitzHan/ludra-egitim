@@ -1,4 +1,6 @@
+import {drills} from './kick.js'
 import './style.css'
+import {raid} from './raid'
 import {arena} from './arena'
 import {Session,clamp} from './sim'
 import {lessons,rehearsal,clock,videoURL} from './lessons'
@@ -44,9 +46,15 @@ $('#speedLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
 $('#speed').value=prefs.speed
 $('#speed').onchange=e=>{prefs.speed=Number(e.target.value);save();e.target.blur()}
 $('footer').innerHTML=[['W A S D','Hareket'],['Space','Zıpla'],['Shift','Kaçış'],['Q','Blok'],['R','Tekrar'],['mouse','Kamera']].map(([key,label])=>'<span>'+(key==='mouse'?icon(Mouse,17):key.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+label+'</span>').join('')
+$('#kick').insertAdjacentHTML('afterbegin',icon(Zap,17))
+$('#kick').onclick=()=>{document.body.classList.remove('open');if(lesson===drills[0])prepare()}
+$('#raid').insertAdjacentHTML('afterbegin',icon(Swords,17))
+$('#raid').onclick=()=>{document.body.classList.remove('open');if(lesson===raid)prepare()}
 $('#rehearse').insertAdjacentHTML('afterbegin',icon(Users,17))
 $('#rehearse').onclick=()=>{document.body.classList.remove('open');if(lesson===rehearsal)prepare()}
 function nav(){
+ $('#kick').classList.toggle('selected',!!lesson.kick)
+ $('#raid').classList.toggle('selected',lesson===raid)
  $('#rehearse').classList.toggle('selected',lesson===rehearsal)
  const completed=lessons.filter(l=>prefs.stats[l.id]?.wins).length
  $('#count').textContent=completed+' / '+lessons.length
@@ -68,7 +76,7 @@ $('nav').onclick=e=>{
 }
 function route(){
  const id=location.hash.slice(2)
- lesson=id==='ekip'?rehearsal:lessons.find(l=>l.id===id)||lessons[0]
+ lesson=id==='baskin'?raid:id==='ekip'?rehearsal:drills.find(l=>l.id===id)||lessons.find(l=>l.id===id)||lessons[0]
  if(lastRoute!==lesson.id)warm=null
  lastRoute=lesson.id
  dialog.close()
@@ -77,13 +85,15 @@ function route(){
  title();nav();prepare()
 }
 function title(){
- $('#index').innerHTML=lesson===rehearsal?'FAZ 1 · KÜRE / NEFES / PATLAMA':'FAZ '+lesson.phase+' <i></i> MEKANİK '+num(lesson.i+1)
+ $('#drills').hidden=!lesson.kick
+ $('#drills').innerHTML=lesson.kick?drills.map(d=>'<a href="#/'+d.id+'" '+(d===lesson?'aria-current="page"':'')+'>'+d.label+'</a>').join(''):''
+ $('#index').innerHTML=lesson.kick?'FAZ 1 · EMORZİ · '+lesson.stamp:lesson===raid?'FAZ 1 · 3 DALGA · 60 SANİYE':lesson===rehearsal?'FAZ 1 · KÜRE / NEFES / PATLAMA':'FAZ '+lesson.phase+' <i></i> MEKANİK '+num(lesson.i+1)
  $('h1').textContent=lesson.name
  document.title=lesson.name+' · Ludra Eğitim Arenası'
- if(lesson===rehearsal){
+ if(lesson===rehearsal||lesson.kick){
   $('#reference').href=lesson.source
-  $('#reference').innerHTML=icon(CirclePlay,18)+'Kick <span>03:34:12</span>'+icon(ExternalLink,13)
-  $('#reference').title='Yayını aç ve 03:34:12’ye ilerle'
+  $('#reference').innerHTML=icon(CirclePlay,18)+'Kick <span>'+(lesson.stamp||'03:34:12')+'</span>'+icon(ExternalLink,13)
+  $('#reference').title='Yayını aç ve '+(lesson.stamp||'03:34:12')+' konumuna ilerle'
   return
  }
  $('#reference').href=videoURL(lesson.video)
@@ -101,7 +111,7 @@ function change(id){
  location.hash='/'+id
 }
 function start(replay=false){
- if(replay)session=new Session(lesson,prefs.tank)
+ if(replay)session=new Session(lesson,prefs.tank,Math.random,session.plan)
  release()
  setMode('play');beep(540)
 }
@@ -120,7 +130,7 @@ function setMode(next){
  }
  if(mode==='play')return
  if(mode==='ready'){
-  const goal=session.tank?'Kırmızı küre inerken Q ile blokla.'+(lesson.id==='kule-halka'?' İki halkayı da atla.':''):lesson.goal
+  const goal=session.raid?(session.tank?'Kırmızı küreyi blokla. Üç canla 60 saniye dayan.':lesson.goal):session.tank?'Kırmızı küre inerken Q ile blokla.'+(lesson.id==='kule-halka'?' İki halkayı da atla.':''):lesson.goal
   prompt.innerHTML='<p>'+goal+'</p><div class="buttons"></div>'
   add(icon(Play,17)+'Antrenmana başla <kbd>↵</kbd>',()=>start())
  }else if(mode==='paused'){
@@ -128,8 +138,24 @@ function setMode(next){
   add(icon(Play)+'Devam et',pause);add('Baştan başla',()=>start(true),'secondary')
  }else{
   const fail=session.reason,last=warm&&warm.index===warm.list.length-1
-  const result=last?'Isınma tamamlandı':fail?'Tekrar dene':'Başarılı'
+  const result=session.raid?(fail?'Baskın sona erdi':'Baskını geçtin'):last?'Isınma tamamlandı':fail?'Tekrar dene':'Başarılı'
   prompt.innerHTML='<h2>'+result+'</h2><p>'+(last?warm.wins+' / '+warm.list.length+' mekanik başarılı. '+(fail||''):fail||lesson.name+' tamamlandı. '+st.tries+' denemede '+st.wins+' başarı.')+'</p><div class="buttons"></div>'
+  if(lesson.kick){
+   const index=drills.indexOf(lesson)
+   const time=lesson.offset+session.t
+   const focus=time<8?1:time<17.8?2:3
+   const next=index===0?(fail?focus:1):index===3?0:index+1
+   add(icon(RotateCcw)+'Tekrar',()=>start(true))
+   add(drills[next].label+icon(ArrowRight),()=>change(drills[next].id),'secondary')
+   return
+  }
+  if(session.raid){
+   const missed=session.log.filter(a=>a.error).map(a=>a.label)
+   prompt.querySelector('p').textContent=Math.min(60,session.t).toFixed(1)+' sn · En iyi seri '+session.best+' · '+(missed.length?missed.join(' / '):'Kusursuz tur')
+   add(icon(RotateCcw)+'Aynı düzen',()=>start(true))
+   add('Yeni düzen '+icon(ArrowRight),()=>{prepare();start()},'secondary')
+   return
+  }
   const again=()=>{if(last)warm=null;start(true)}
   const nextLesson=()=>{
    if(warm){
@@ -176,9 +202,9 @@ $('#warm').onclick=()=>{
  modal('Isınma turu','<p>Beş rastgele mekanik çalış. Her biri için tek hakkın var. Tur sonunda kaçını geçtiğini göreceksin.</p><button class="primary">Turu hazırla '+icon(ArrowRight)+'</button>')
  $('#content button').onclick=beginWarm
 }
-$('#guide').onclick=()=>modal(lesson.name,'<p>'+lesson.guide+'</p><h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla, Shift ile kaç, Q tuşunu basılı tutarak blokla. R yeniden başlatır. P duraklatır.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Normal mod için bağımsız çalışma. Süreler ve mesafeler yaklaşık değerlerdir. Kesim kaydı Onlyou’ya aittir.</small>')
+$('#guide').onclick=()=>modal(lesson.name,'<p>'+lesson.guide+'</p><h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla, Shift ile kaç, Q ile 1,5 saniyeye kadar blokla. Blok sonrası 0,68 saniye dinlen. R yeniden başlatır. P duraklatır.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Normal mod için bağımsız çalışma. Süreler ve mesafeler yaklaşık değerlerdir. Kesim kaydı Onlyou’ya aittir.</small>')
 $('#settings').onclick=()=>{
- modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Bingo, Zikel ve renkli sığınakta alanı görebilmen için kamera yukarıda kalır.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Küre yakalama ile Küre ve halka derslerinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
+ modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Ekip ve baskın provalarında, Bingo, Zikel ve renkli sığınakta geniş açı korunur.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Baskın provasında ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
  $('#follow').onchange=e=>{scene.view.follow=prefs.follow=e.target.checked;save()}
  $('#role').onchange=e=>{prefs.tank=e.target.checked;save();prepare()}
  $('#hints').onchange=e=>{prefs.hints=e.target.checked;save()}
@@ -246,34 +272,71 @@ function input(){
  keys.delete('Space');keys.delete('ShiftLeft');keys.delete('ShiftRight')
  return action
 }
+function impactSound(low){
+ if(!prefs.sound||!ctx)return
+ const osc=ctx.createOscillator(),gain=ctx.createGain()
+ osc.connect(gain);gain.connect(ctx.destination)
+ const now=ctx.currentTime
+ osc.type='triangle'
+ osc.frequency.setValueAtTime(low?154:480,now)
+ osc.frequency.exponentialRampToValueAtTime(low?32:117,now+.19)
+ gain.gain.setValueAtTime(low?.22:.09,now)
+ gain.gain.exponentialRampToValueAtTime(.0001,now+.31)
+ osc.start();osc.stop(now+.32)
+}
+function updateHUD(s){
+ const last=s.log.at(-1)
+ const justHit=last&&s.t-last.t<.86
+ const guard=s.block?1.5-s.t+s.blockStart:s.blockReady-s.t
+ $('#guard').textContent=guard>0?(s.block?'Blok ':'Bekle ')+guard.toFixed(1)+' sn':''
+ $('#chain').textContent=s.streak>1?s.streak+' seri':''
+ $('#health').textContent=s.raid?'♥'.repeat(s.life)+'♡'.repeat(3-s.life)+'  ·  '+Math.min(3,1+Math.floor(s.t/20))+' / 3':''
+ $('#feedback').textContent=justHit?last.label:''
+ $('#feedback').classList.toggle('bad',!!last?.error)
+ $('#feedback').style.opacity=justHit?Math.min(1,(.86-s.t+last.t)*5):0
+ $('#pulse').style.opacity=clamp(1-(s.t-s.lastHit)/.42,0,1)
+ const left=s.until-s.t
+ if(s.msg!==s.prevMsg){
+  s.prevMsg=s.msg;s.castStart=s.t;s.rang=false
+ }
+ if(left<=.42&&left>0&&!s.rang){
+  s.rang=true;beep(272,.13)
+ }
+ const timed=prefs.hints&&s.until<lesson.length&&left>0
+ $('#cue').textContent=prefs.hints?s.msg+(timed?' · '+left.toFixed(1)+' sn':''):lesson.name
+ $('#cue').classList.toggle('urgent',timed&&left<.65)
+ $('#timebar').style.width=100*clamp(prefs.hints?(s.t-s.castStart)/Math.max(.01,s.until-s.castStart):s.t/lesson.length,0,1)+'%'
+ $('#timer').textContent=Math.max(0,lesson.length-s.t).toFixed(1)+' sn'
+}
 function frame(now){
  let dt=Math.min(.12,(now-previous)/1000)
  previous=now
  if(mode==='play'){
   const action=input()
   let step=dt*prefs.speed
-  const jump=session.jump
+  const jump=session.jump,events=session.log.length,dash=session.dash
   while(step>0&&!session.done){
    session.step(Math.min(1/120,step),action)
    action.jump=action.dash=false
    step-=1/120
   }
   if(jump!==session.jump)beep(430)
+  if(dash!==session.dash)impactSound(false)
+  if(session.log.length>events){
+   const entry=session.log.at(-1)
+   if(entry.error)impactSound(true)
+   else beep(598+Math.min(7,session.streak)*52,.16)
+  }
+  updateHUD(session)
   if(session.done)finish()
-  const left=session.until-session.t
-  const timed=prefs.hints&&session.until<lesson.length&&left>0
-  $('#cue').textContent=prefs.hints?session.msg+(timed?' · '+left.toFixed(1)+' sn':''):lesson.name
-  $('#cue').classList.toggle('urgent',timed&&left<.65)
   const cooldown=Math.max(0,session.nextDash-session.t)
   $('#dash').textContent=cooldown>0?cooldown.toFixed(1):'Kaç'
   $('footer span:nth-child(3) kbd').textContent=cooldown>0?cooldown.toFixed(1):'Shift'
-  $('#timer').textContent=Math.max(0,session.lesson.length-session.t).toFixed(1)+' sn'
-  $('#timebar').style.width=100*(1-session.t/lesson.length)+'%'
  }
  const bearing=scene.view.yaw
  $('#north').hidden=Math.abs(bearing) < .06
  $('#north span').style.transform='rotate('+(-bearing)+'rad)'
- scene.draw(session,mode==='ready',mode==='paused'?0:dt)
+ scene.draw(session,mode==='ready',mode==='play'?dt*prefs.speed:mode==='ready'?dt:0)
  requestAnimationFrame(frame)
 }
 route()

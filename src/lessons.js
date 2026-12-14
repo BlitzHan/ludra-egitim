@@ -2,7 +2,7 @@
 export const lessons = [
  ['halka','Çift halka',17,6.2,'Her mor halka ayağına yaklaşırken bir kez zıpla.','Yerde kal ve halkanın sana yaklaşmasını bekle. Her dalga için bir kez Boşluk tuşuna bas. Blok ve kaçış halkayı durdurmaz.'],
  ['acilis','Kuyruk ve pençe',4,7,'Kuyruktan yana kaç, ardından ön saldırı için arkaya geç.','Önce arkadaki taramadan çık. İkinci vuruş öne gelir. Nefes için arkada kal. Vuruş anında kırmızı alandan uzak dur.'],
- ['kule','Küre yakalama',27,5,'Boş mavi kulenin içine gir ve küre inene kadar orada kal.','Diğer oyuncuların durduğu kuleleri bırak. Kırmızı küreyi tank blokla alır. Mavi kürede merkezde kalman yeterli.'],
+ ['kule','Küre yakalama',27,9,'İki küre yakala. İlk küre inince yeni boş kuleye koş.','Diğer oyuncuların durduğu kuleleri bırak. Kırmızı küreyi tank blokla alır. İkinci sette boş kule taraf değiştirir.'],
  ['daralma','Arena daralması',43,7,'İçeri koş, sonra merkezden yayılan hortumların arasından geç.','Dış çember kapanmadan merkeze dön. Hortumların arasındaki boşluğu takip ederek işaretli mavi küreye yetiş.'],
  ['goz','Göz işareti',58,5,'Bakışı ekipten uzağa çevir. Koni sabitlenince yana kaç.','Göz sende. İşaret seni takip ederken takım arkadaşlarını koninin dışında tut. Kilitten önce kaçarsan saldırı seni izler.'],
  ['darbe','Çift darbe',101,6,'Mor alan sabitlenince dışına çık. İkinci vuruşa kadar geri dönme.','İlk iki saniyede arkadaşlarından uzaklaş. İşaret durunca koş veya Shift ile atıl. Aynı alan ikinci kez patlar.'],
@@ -13,7 +13,7 @@ export const lessons = [
  ['kule-halka','Küre ve halka',243,7,'Kürene yerleş ve iki dalgayı da zıplayarak geç.','Kuleye erken var. Tank rolündeysen ilk zıplayışta Q ile blok aç, küreyi aldıktan sonra bloğu bırakıp tekrar zıpla.'],
  ['renk','Renk ayrımı',258,8,'Maviysen sola, kırmızıysan sağa geç. Karşı renkten uzak dur.','Kamera başlangıç yönündeyken mavi batıda, kırmızı doğuda. Kendi tarafında kalırken iki halkayı da atla.'],
  ['firtina','Hortum ve halka',270,8,'Hortumlardan uzaklaşırken iki halkayı zamanında atla.','Kenar boyunca ilerle. Biri seni izlerken diğeri karşıdan gelir. Halkalar yaklaşınca hareket ederken zıpla.'],
- ['nefes','Süpüren nefes',284,6,'Başın döndüğü tarafı izle. Nefesin ulaşmadığı karşı kenara geç.','Parlayan taraf başlangıç yönü. Karşı taraftaki dar boşluğa koş ve süpürme bitene kadar orada kal.'],
+ ['nefes','Süpüren nefes',284,8,'Karşı kenara geç. Nefesten sonra işaretlenince çift darbeden çık.','Parlayan taraf başlangıç yönü. Karşı taraftaki dar boşluğa koş ve süpürme bitene kadar orada kal. Sonra işaret sabitlenince aynı kenar boyunca kaç.'],
  ['bingo-2','Bingo II',297,15,'İlk kareden sonra küreye koş. Halkaları atla ve güvenli kareyi bul.','Küre erken iniyor. Bir kare açıp hemen küreyi al, ardından ikinci kareyi aç. Dalgaları atlarken takımın bulduğu güvenli kareye geç.'],
  ['kanat','Kanat vuruşları',356,6,'Boş dilime geç. İlk vuruş bitince karşı dilime koş.','İki vuruşun güvenli tarafı farklı. Ortaya yakın bekleyerek mesafeyi kısalt. İstersen iki vuruşu da Q ile blokla.'],
  ['koruma','Renkli sığınak',380,8,'Kendi rengindeki boş alana son bir saniyede gir.','Dolu alanları takım arkadaşlarına bırak. Koruma girişte başlar ve 1,5 saniye sürer. Yakında bekle ve süre dolmadan içeri adım at.']

@@ -176,7 +176,7 @@ export function wyrm(){
    w.rotation.x=.045*Math.sin(t*1.75-.65)
   })
  }
- return {g,animate,neck}
+ return {g,animate,neck,wings}
 }
 export function knight(){
  const g=new T.Group(),chest=new T.Group(),legs=[],arms=[],cape=new T.Group()
