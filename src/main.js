@@ -1,14 +1,13 @@
-import {drills} from './kick.js'
 import './style.css'
 import {raid} from './raid'
 import {arena} from './arena'
 import {Session,clamp} from './sim'
-import {lessons,rehearsal,clock,videoURL} from './lessons'
-import {createElement,Users,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers} from 'lucide'
+import {lessons,clock,videoURL} from './lessons'
+import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers} from 'lucide'
 
 const $=s=>document.querySelector(s)
 const icon=(data,size=18)=>createElement(data,{width:size,height:size,'stroke-width':1.7,'aria-hidden':'true'}).outerHTML
-const symbols=[Waves,Swords,Orbit,Shrink,Eye,Zap,Expand,Tornado,Grid3X3,ScanLine,Layers,Eclipse,Wind,Flame,Grid2X2,Feather,ShieldPlus]
+const symbols=[Waves,Orbit,Shrink,Eye,Zap,Expand,Tornado,Grid3X3,ScanLine,Layers,Eclipse,Wind,Flame,Grid2X2,Feather,ShieldPlus]
 const num=n=>String(n).padStart(2,'0')
 const game=$('#game'),dialog=$('dialog'),prompt=$('#prompt'),canvas=$('canvas')
 const keys=new Set()
@@ -46,16 +45,10 @@ $('#speedLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
 $('#speed').value=prefs.speed
 $('#speed').onchange=e=>{prefs.speed=Number(e.target.value);save();e.target.blur()}
 $('footer').innerHTML=[['W A S D','Hareket'],['Space','Zıpla'],['Shift','Kaçış'],['Q','Blok'],['R','Tekrar'],['mouse','Kamera']].map(([key,label])=>'<span>'+(key==='mouse'?icon(Mouse,17):key.split(' ').map(k=>'<kbd>'+k+'</kbd>').join(''))+' '+label+'</span>').join('')
-$('#kick').insertAdjacentHTML('afterbegin',icon(Zap,17))
-$('#kick').onclick=()=>{document.body.classList.remove('open');if(lesson===drills[0])prepare()}
 $('#raid').insertAdjacentHTML('afterbegin',icon(Swords,17))
 $('#raid').onclick=()=>{document.body.classList.remove('open');if(lesson===raid)prepare()}
-$('#rehearse').insertAdjacentHTML('afterbegin',icon(Users,17))
-$('#rehearse').onclick=()=>{document.body.classList.remove('open');if(lesson===rehearsal)prepare()}
 function nav(){
- $('#kick').classList.toggle('selected',!!lesson.kick)
  $('#raid').classList.toggle('selected',lesson===raid)
- $('#rehearse').classList.toggle('selected',lesson===rehearsal)
  const completed=lessons.filter(l=>prefs.stats[l.id]?.wins).length
  $('#count').textContent=completed+' / '+lessons.length
  $('#done').style.width=100*completed/lessons.length+'%'
@@ -76,7 +69,8 @@ $('nav').onclick=e=>{
 }
 function route(){
  const id=location.hash.slice(2)
- lesson=id==='baskin'?raid:id==='ekip'?rehearsal:drills.find(l=>l.id===id)||lessons.find(l=>l.id===id)||lessons[0]
+ lesson=id==='baskin'?raid:lessons.find(l=>l.id===id)||lessons[0]
+ if(id&&lesson.id!==id)history.replaceState(null,'','#/'+lesson.id)
  if(lastRoute!==lesson.id)warm=null
  lastRoute=lesson.id
  dialog.close()
@@ -85,17 +79,9 @@ function route(){
  title();nav();prepare()
 }
 function title(){
- $('#drills').hidden=!lesson.kick
- $('#drills').innerHTML=lesson.kick?drills.map(d=>'<a href="#/'+d.id+'" '+(d===lesson?'aria-current="page"':'')+'>'+d.label+'</a>').join(''):''
- $('#index').innerHTML=lesson.kick?'FAZ 1 · EMORZİ · '+lesson.stamp:lesson===raid?'FAZ 1 · 3 DALGA · 60 SANİYE':lesson===rehearsal?'FAZ 1 · KÜRE / NEFES / PATLAMA':'FAZ '+lesson.phase+' <i></i> MEKANİK '+num(lesson.i+1)
+ $('#index').innerHTML=lesson===raid?'FAZ 1 · 3 DALGA · 60 SANİYE':'FAZ '+lesson.phase+' <i></i> MEKANİK '+num(lesson.i+1)
  $('h1').textContent=lesson.name
  document.title=lesson.name+' · Ludra Eğitim Arenası'
- if(lesson===rehearsal||lesson.kick){
-  $('#reference').href=lesson.source
-  $('#reference').innerHTML=icon(CirclePlay,18)+'Kick <span>'+(lesson.stamp||'03:34:12')+'</span>'+icon(ExternalLink,13)
-  $('#reference').title='Yayını aç ve '+(lesson.stamp||'03:34:12')+' konumuna ilerle'
-  return
- }
  $('#reference').href=videoURL(lesson.video)
  $('#reference').innerHTML=icon(CirclePlay,18)+'<span>Video</span> '+clock(lesson.video)+icon(ExternalLink,13)
  $('#reference').title='Chanter kaydında bu anı aç'
@@ -113,7 +99,7 @@ function change(id){
 function start(replay=false){
  if(replay)session=new Session(lesson,prefs.tank,Math.random,session.plan)
  release()
- setMode('play');beep(540)
+ setMode('play');updateHUD(session);beep(540)
 }
 function setMode(next){
  mode=next;game.dataset.mode=mode
@@ -140,15 +126,6 @@ function setMode(next){
   const fail=session.reason,last=warm&&warm.index===warm.list.length-1
   const result=session.raid?(fail?'Baskın sona erdi':'Baskını geçtin'):last?'Isınma tamamlandı':fail?'Tekrar dene':'Başarılı'
   prompt.innerHTML='<h2>'+result+'</h2><p>'+(last?warm.wins+' / '+warm.list.length+' mekanik başarılı. '+(fail||''):fail||lesson.name+' tamamlandı. '+st.tries+' denemede '+st.wins+' başarı.')+'</p><div class="buttons"></div>'
-  if(lesson.kick){
-   const index=drills.indexOf(lesson)
-   const time=lesson.offset+session.t
-   const focus=time<8?1:time<17.8?2:3
-   const next=index===0?(fail?focus:1):index===3?0:index+1
-   add(icon(RotateCcw)+'Tekrar',()=>start(true))
-   add(drills[next].label+icon(ArrowRight),()=>change(drills[next].id),'secondary')
-   return
-  }
   if(session.raid){
    const missed=session.log.filter(a=>a.error).map(a=>a.label)
    prompt.querySelector('p').textContent=Math.min(60,session.t).toFixed(1)+' sn · En iyi seri '+session.best+' · '+(missed.length?missed.join(' / '):'Kusursuz tur')
@@ -168,8 +145,7 @@ function setMode(next){
   else if(warm){add('Sıradaki '+icon(ArrowRight),nextLesson)}
   else{
    add(icon(RotateCcw)+'Tekrar dene',again)
-   if(lesson===rehearsal)add('Patlamayı çalış',()=>change('patlama'),'secondary')
-   else add('Sıradaki '+icon(ArrowRight),nextLesson,'secondary')
+   add('Sıradaki '+icon(ArrowRight),nextLesson,'secondary')
   }
  }
 }
@@ -204,7 +180,7 @@ $('#warm').onclick=()=>{
 }
 $('#guide').onclick=()=>modal(lesson.name,'<p>'+lesson.guide+'</p><h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla, Shift ile kaç, Q ile 1,5 saniyeye kadar blokla. Blok sonrası 0,68 saniye dinlen. R yeniden başlatır. P duraklatır.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Normal mod için bağımsız çalışma. Süreler ve mesafeler yaklaşık değerlerdir. Kesim kaydı Onlyou’ya aittir.</small>')
 $('#settings').onclick=()=>{
- modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Ekip ve baskın provalarında, Bingo, Zikel ve renkli sığınakta geniş açı korunur.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Baskın provasında ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
+ modal('Ayarlar','<label>Karakteri takip et<input id="follow" type="checkbox" '+(prefs.follow?'checked':'')+'></label><small>Alanı bütünüyle görmen gereken derslerde kamera geniş açıda kalır.</small><label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Baskın simülasyonunda ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Anlık ipuçları<input id="hints" type="checkbox" '+(prefs.hints?'checked':'')+'></label><small>Kapalıyken yalnızca kalan süre gösterilir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
  $('#follow').onchange=e=>{scene.view.follow=prefs.follow=e.target.checked;save()}
  $('#role').onchange=e=>{prefs.tank=e.target.checked;save();prepare()}
  $('#hints').onchange=e=>{prefs.hints=e.target.checked;save()}

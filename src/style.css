@@ -156,8 +156,6 @@ footer span:nth-child(3) kbd{min-width:40px}
  #game.northBoss[data-mode=play] #cast{top:14px;left:15px;transform:none;width:min(34%,340px);font-size:12px;background:#080d1ebb}
  #game.northBoss[data-mode=play] #status{display:none}
 }
-#rehearse{display:flex;align-items:center;gap:12px;margin:10px 15px 0;padding:11px 13px;font-size:13px;font-weight:560;color:#80dfd2;background:#4dad9d0c;border:1px solid #4dad9d40;border-radius:8px}
-#rehearse:hover,#rehearse.selected{background:#4dad9d26;border-color:#69e8d7a3}
 @media(max-width:650px){#index{letter-spacing:1px}}
 #raid{display:flex;align-items:center;gap:12px;margin:10px 15px 0;padding:11px 13px;font-size:13px;font-weight:560;color:#ffd69e;background:#d59f3b0e;border:1px solid #cf96434d;border-radius:8px}
 #raid small{color:inherit;margin:0 0 0 auto;font-size:11px}
@@ -176,10 +174,3 @@ footer span:nth-child(3) kbd{min-width:40px}
 [data-mode=result] #prompt h2{text-shadow:0 2px 12px #000}
 @media(pointer:coarse),(max-width:650px){#powers{bottom:23%}#feedback{top:26%;font-size:14px}}
 @media(max-height:540px){#feedback{top:30%}#powers{bottom:4%}}
-#kick{display:flex;align-items:center;gap:12px;margin:10px 15px 0;padding:11px 13px;font-size:13px;font-weight:600;color:#c8efa6;background:#b1f8790d;border:1px solid #bbf58b40;border-radius:8px}
-#kick:hover,#kick.selected{background:#b8ff6c20;border-color:#affc6991}
-#drills{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 15px}
-#drills a{padding:8px 13px;border:1px solid #ffffff18;border-radius:7px;font-size:12px;color:#c9c7d8}
-#drills a[aria-current]{color:#e2cffd;background:#a76aff24;border-color:#b78aff57}
-@media(max-width:560px){#drills{display:grid;grid-template-columns:1fr 1fr;padding-bottom:9px}#drills a{text-align:center;padding:6px 2px}}
-@media(max-height:550px){#drills{padding-bottom:5px}#drills a{padding:3px 6px;font-size:10px}}

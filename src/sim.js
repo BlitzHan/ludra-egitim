@@ -1,4 +1,5 @@
-import {kickFight} from './kick.js'
+import {shrink,zikel,pizza,breath} from './patterns.js'
+export const orbHeight=left=>Math.max(.2,Math.min(5.6,.2+left*1.68))
 import {runRaid,makePlan} from './raid.js'
 export const dist = (a,b={x:0,z:0})=>Math.hypot(a.x-b.x,a.z-b.z)
 export const clamp = (v,a,b)=>Math.max(a,Math.min(b,v))
@@ -32,22 +33,17 @@ export class Session {
   this.boss=point(0,this.square?-10:-3)
   this.p=point(0,6)
   if(this.id==='daralma')this.p=point(0,10)
-  if(this.id==='acilis')this.boss=point(0,0)
   if(this.id==='hortum')this.p=point(0,8)
   if(this.id==='patlama')this.p=point(0,2)
   if(this.id==='zikel')this.p=point(0,3)
+  if(this.id==='kanat')this.p=point(0,-2)
+  if(this.id==='nefes')this.p=point(-5*this.side,4)
   if(this.board)this.p=point(-2,2)
   this.t=0
   this.jump=this.dash=this.nextDash=-10
   this.facing=Math.PI
   this.level=0
-  this.caught=lesson.offset>=17.8
-  if(lesson.kick){
-   this.plan=plan||{side:this.side}
-   this.side=this.plan.side
-   this.p=point(0,lesson.offset>17?3:4.8)
-   this.boss=point(0,-3.15)
-  }
+  this.caught=false
   this.done=false
   this.tracker=point(-6,6)
   this.tiles=[]
@@ -108,7 +104,7 @@ export class Session {
    let f=11.8/dist(p)
    p.x*=f;p.z*=f
   }
-  if(!this.board && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
+  if(!this.board && this.id!=='zikel' && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
   this.events(dt)
   if(t>=this.lesson.length)this.finish()
  }
@@ -142,22 +138,23 @@ export class Session {
    }
   }
   const orb=(o,when,isRed=false,assigned=true)=>{
-   if(t<when){
-    put('orb',o,{c:isRed?red:blue,left:when-t,assigned})
+   const key='orb'+when,left=when-t
+   if(assigned&&this.checks.has(key))return
+   const inside=dist(p,o)<=1.62
+   const airborne=assigned&&left>0&&inside&&this.level>.42&&orbHeight(left)<=this.level+.4&&(!isRed||this.block)
+   if(left>0&&!airborne){
+    put('orb',o,{c:isRed?red:blue,left,assigned})
     if(!assigned)friend(o)
-   }else if(assigned&&!this.caught){
-    if(dist(p,o)>1.62)this.finish('Küre yere düştü. Boş kulenin içinde bekle.')
-    else if(isRed&&!this.block)this.finish('Kırmızı küre indiğinde blok açık değildi.')
-    else {
-     this.caught=true
-     this.resolve('orb'+when,'',isRed?'Blok • kırmızı küre':'Küre yakalandı')
-    }
+   }else if(assigned){
+    const miss=!inside?'Küre yere düştü. Boş kulenin içinde bekle.':isRed&&!this.block?'Kırmızı küre indiğinde blok açık değildi.':''
+    this.caught=!miss
+    this.resolve(key,miss,airborne?'Havada yakaladın':isRed?'Blok • kırmızı küre':'Küre yakalandı')
    }
   }
   const tornado=(o,key)=>{
-   put('storm',o,{})
+   put('storm',o,{scale:id==='daralma'?.34+.52*clamp((t-4.42)/1.48,0,1):1})
    if(dist(p,o)<1.14&&this.raid){if(!this.evade)this.resolve(key,'Hortuma yakalandın')}
-   else if(dist(p,o)<1.14)hit('Hortuma yakalandın. Dışarı doğru geniş bir yay çiz.')
+   else if(dist(p,o)<1.14)hit(id==='daralma'?'Hortuma yakalandın. İki okun arasında bekle, hortumlar kuleyi geçince küreye koş.':'Hortuma yakalandın. Dışarı doğru geniş bir yay çiz.')
   }
   const chase=()=>{
    const q=this.tracker
@@ -165,55 +162,8 @@ export class Session {
    tornado(q)
   }
   cue(this.lesson.goal,this.lesson.length)
-  if(this.lesson.kick)return kickFight(this,{put,disk,cue,cone,orb})
   if(this.raid)return runRaid(this,dt,{put,disk,cone,cue,tornado,waves,orb,band})
   switch(id){
-   case 'ekip':{
-    const origin=point(0,0),pull=4,lock=6.4,strike=7.85,lift=9.4,blast=11.45,clear=12.35
-    const team=[]
-    const blend=(a,b,u)=>point(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u)
-    const tower=point(5.35*side,2.12)
-    const towerSites=[point(0,.8),point(-5.3,-3.8),point(5.3,-3.8),point(-side*5.35,2.12)]
-    for(let i=0;i<9;i++){
-     const pos=point((i%3-1)*1.35,1.75+Math.floor(i/3)*1.18)
-     const out=polar((i-4)*.26,10.82)
-     const rally=blend(towerSites[i]||pos,pos,clamp((t-pull)/1.65,0,1))
-     const run=clamp((t-lift-.05*(i%4))/1.62,0,1)-clamp((t-clear)/1.78,0,1)
-     const q=blend(rally,out,run)
-     team.push(q);put('ally',q,{c:mint,number:i+1})
-    }
-    if(t<lift){
-     put('donut',origin,{r:8.25,c:purple})
-     if(dist(p)>8.25)this.finish('Dış kuşak henüz açılmadı. Ejderhanın havalanmasını bekle.')
-    }
-    if(t<pull)for(let i=0;i<4;i++)put('orb',towerSites[i],{c:i?blue:red,left:pull-t,assigned:false})
-    orb(tower,pull)
-    if(t<pull)cue('1 / 3 · Boş mavi küre',pull)
-    else if(t<lift){
-     if(t<lock)this.eye=angle(p,b)
-     if(t<strike+.24){
-      cone(this.eye,.91,t<lock?.23:.52)
-      if(t<lock)put('eye',p,{})
-      if(t>=strike){
-       if(team.some(q=>inCone(q,b,this.eye,.91)))this.finish('Nefes ekibe döndü. Küreyi aldıktan sonra yana açıl.')
-       else if(inCone(p,b,this.eye,.91))hit('Nefes sabitlendikten sonra koniden çık.')
-      }
-     }
-     if(t<lock)cue('2 / 3 · Nefesi ekibe çevirme',lock)
-     else if(t<strike)cue('Kilitlendi • koniden çık',strike)
-     else cue('Havalanmasını bekle',lift)
-    }else if(t<clear){
-     disk(origin,9.55,t<blast?danger:purple,t<blast?.3:.76)
-     if(t<blast)disk(origin,9.55*(t-lift)/(blast-lift),danger,.34)
-     cue(t<blast?'3 / 3 · Dışarı koş':'Dışarıda kal',t<blast?blast:clear)
-     if(t>=blast&&dist(p)<9.55)this.finish('Merkez patladı. Dış sınıra '+(9.55-dist(p)).toFixed(1).replace('.',',')+' birim daha gitmeliydin. Ejderha yükselince hemen çık.')
-    }else{
-     put('donut',origin,{r:7.4,c:purple})
-     cue('Şimdi ekibe dön',15)
-     if(t>=14.95&&dist(p)>7.4)this.finish('Patlama geçti. Mor ışık söner sönmez içeri dön.')
-    }
-    break
-   }
    case 'halka':
     waves([1.25,2.72])
     const contact=dist(p,b)/8.5
@@ -222,14 +172,6 @@ export class Session {
     else if(t<second)cue('İkinci halkayı atla',second)
     else cue('İki halkayı da geçtin',6.2)
     break
-   case 'acilis':{
-    const i=t<2.3?0:t<4.7?1:2,end=[2.3,4.7,7][i]
-    const a=i?Math.PI:0,w=[2.3,3.5,1.9][i]
-    cone(a,w,end-t<.3?.76:.3)
-    cue(['Kuyruk • yana çık','Pençe • arkaya geç','Nefes • arkada kal'][i],end-.2)
-    if(t>=end-.2&&inCone(p,b,a,w))hit('Tarama alanında kaldın. Yan taraftan dolaş.',true)
-    break
-   }
    case 'kule':
    case 'kule-halka':{
     const combo=id==='kule-halka',swap=!combo&&t>=4.75,at=combo?3.8:swap?8.6:4.4
@@ -244,17 +186,11 @@ export class Session {
      positions[7-free]=point(side*5,3)
     }
     positions.forEach((o,i)=>orb(o,at,i===0,i===free))
-    cue(this.caught?(combo?'İkinci halkayı atla':'Küre yakalandı'):(this.tank?'Kırmızı küre • Q ile blokla':'Boş mavi kuleye gir'),this.caught?this.lesson.length:at)
+    cue(this.caught?(combo?'İkinci halkayı atla':'Küre yakalandı'):(this.tank?'Kırmızı küre • Q ile blokla':combo?'Kuleye gir • halkayı atla':at-t<1.25?'Space • havada yakala':positions[free].x>0?'Sağdaki boş kuleye git':'Soldaki boş kuleye git'),this.caught?this.lesson.length:at)
     if(combo)waves([3.8-dist(positions[this.tank?0:3],b)/8.5,5.25-dist(positions[this.tank?0:3],b)/8.5])
     break
    }
-   case 'daralma':
-    put('donut',point(0,0),{r:7.7,c:purple})
-    if(t>=1.9&&dist(p)>7.7)this.finish('Çemberin dışında kaldın. Ortaya doğru koş.')
-    if(t>1.9)for(let i=0;i<6;i++)tornado(polar(i*TAU/6+.51,(t-1.9)*2.5))
-    orb(point(5*side,3),6.5)
-    cue(t<1.9?'İçeri gir':'Hortumlardan sıyrıl ve küreyi al',t<1.9?1.9:6.5)
-    break
+   case 'daralma':return shrink(this,{put,disk,cue,orb,tornado})
    case 'goz':{
     const team=[point(-1,3),point(1,3),point(0,4)]
     team.forEach(o=>friend(o))
@@ -309,21 +245,7 @@ export class Session {
     chase();tornado(point(7-t*2,1))
     waves([1.4,3.1])
     break
-   case 'zikel':{
-    const i=Math.min(3,Math.floor(t/4.25)),u=t-i*4.25
-    const a=[0,-Math.PI/4,0,Math.PI/4][i]
-    const inside=Math.abs(p.z*Math.cos(a)-p.x*Math.sin(a))<=1.65
-    const late=u>=2.15
-    band(a,1.65,late?mint:purple,late)
-    const laser=[p.z,-p.x,p.x,-p.z][i]
-    const edge=[0,Math.PI/2,-Math.PI/2,Math.PI][i]
-    band(edge,4.4,'#ff8151',false,6.5)
-    cue(['Güney','Batı','Doğu','Kuzey'][i]+' • '+(late?'şeride gir':'şeritten çık'),i*4.25+(late?3.99:2))
-    if(u>=2&&!late&&inside)hit('İlk ışın hâlâ aktifti. Şeridin boşalmasını bekle.')
-    if(u>=3.99&&inside&&laser<2.1)this.resolve('lane'+i,'','Şerit '+(i+1)+' / 4')
-    if(u>=3.99&&(!inside||laser>=2.1))this.finish(laser>=2.1?'Turuncu lazer tarafında kaldın. Şeridin diğer ucuna ilerle.':'İlk vuruştan sonra boşalan şeride girmelisin.')
-    break
-   }
+   case 'zikel':return zikel(this,{put,cue})
    case 'renk':
     this.aura=this.color
     for(const s of [-1,1])for(const z of [0,4,8]){
@@ -335,32 +257,8 @@ export class Session {
     cue((side===1?'Kırmızı • doğuya':'Mavi • batıya')+(t>2.5?' • halkaları atla':''),t<2.5?2.5:8)
     waves([2.25,3.85])
     break
-   case 'nefes':{
-    const k=clamp((t-2)/2.7,0,1)*17-10.8
-    put('sweep',b,{side,k,c:purple})
-    this.turn=side*(k/12)
-    if(t<4.7)cue(side===1?'Batıdan geliyor • doğuya koş':'Doğudan geliyor • batıya koş',4.7)
-    else {
-     this.resolve('sweep','','Nefes geçildi')
-     if(t<5.35||!this.mark)this.mark={...p}
-     const strike=t>=6.34&&t<=6.55||t>=7.42&&t<=7.64
-     disk(this.mark,3.35,purple,strike?.92:t<5.35?.23:.43)
-     cue(t<5.35?'Dağıl • işareti bırak':t<6.55?'Sabitlendi • kaç':'İkinci vuruşu bekle',t<5.35?5.35:t<6.55?6.34:7.42)
-     if(strike&&dist(p,this.mark)<3.35)hit('Nefesten sonra gelen darbeye yakalandın.',true)
-    }
-    if(t>=2&&p.x*side<=k)this.finish('Süpürme sana yetişti. Karşı kenara kadar koş.')
-    break
-   }
-   case 'kanat':{
-    const s=t<3?side:-side, a=s*.62
-    cone(a+Math.PI,TAU-1.12,.37)
-    cue(s>0?'Sağ dilime geç':'Sol dilime geç',t<3?2.8:5.8)
-    if(t%3>=2.8){
-     if(!inCone(p,b,a,1.12))hit('Güvenli dilimi kaçırdın. İlk darbeden sonra taraf değiştir.',true)
-     else this.resolve(t<3?'wing1':'wing2','','Doğru dilim')
-    }
-    break
-   }
+   case 'nefes':return breath(this,{put,disk,cue,hit})
+   case 'kanat':return pizza(this,{put,cue})
    case 'koruma':{
     this.aura=this.color
     const spaces=[[5,5],[8,-1],[3,-3],[7,-7],[2,9]]

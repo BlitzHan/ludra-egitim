@@ -2,7 +2,7 @@ import * as T from 'three'
 import {texture,floorMap,skyMap,ruins,part,batch} from './art'
 import {wyrm,knight} from './actors'
 import {astral,defenses} from './magic'
-import {clamp} from './sim'
+import {clamp,orbHeight} from './sim'
 const tau=Math.PI*2
 const dark='#14112b',cyan='#6dfbff'
 function plane(tex,size,y){
@@ -51,8 +51,6 @@ function warnings(ctx,s,objects,clock,preview){
     }
     stroke('#ffdcffaf',.039);objects(o);break
    }
-   case 'outline':
-    arc(x,z,r);stroke('#f9fffc',.084);break
    case 'disk':
    case 'orb':
    case 'ally':
@@ -78,11 +76,100 @@ function warnings(ctx,s,objects,clock,preview){
     c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,34,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f+boost*.16);stroke(color,.08+boost*.12)
     break
    }
-   case 'sweep':
-    c.scale(o.side,1);c.fillStyle=color+'60';c.fillRect(-13,-13,19.2,26);c.fillStyle=color+'a0';c.fillRect(-13,-13,o.k+13,26)
-    c.fillStyle='white';c.fillRect(o.k,-12,.1,24);break
+   case 'rift':{
+    c.rotate(a)
+    c.beginPath();c.rect(-20,-1.65,40,3.3)
+    fill(o.clear?'#120b29':'#ff8829',o.clear?.8:.21)
+    if(!o.clear&&o.u>=1.62){
+     for(let j=-10;j<=10;j+=2){
+      const xx=j*Math.cos(a),zz=j*Math.sin(a)
+      objects({kind:'bolt',x:xx,z:zz,age:o.u-1.62})
+     }
+    }
+    break
+   }
+   case 'ray':{
+    c.rotate(a);c.translate(o.k,0)
+    const ready=clamp((o.u-.36)/1.2,0,1),lit=o.u>=1.8&&o.u<3.94
+    if(o.u>=3.94)break
+    const top=lit?o.front:12
+    c.beginPath();c.rect(-w,-12,2*w,24);fill('#300e56',.19+ready*.38)
+    stroke('rgba(223,154,255,'+(.32+ready*.48)+')',.045)
+    if(lit){
+     c.beginPath();c.rect(-w,top,2*w,12-top);fill('#ae40de',.52);stroke('#ffdaff',.078)
+     c.beginPath()
+     for(let j=top;j<=12;j+=.14)c.lineTo(.088*Math.sin(clock*26+j*21)+.055*Math.sin(j*46-clock*29),j)
+     stroke('#f059ff',.2);stroke('#ffefff',.059)
+    }
+    halo(c,0,top,1.6,'#ef6aff',.5+.45*ready)
+    arc(0,top,.26);fill('#fff4ff',.95)
+    if(o.u>1.05)objects({kind:'bolt',x:o.k*Math.cos(a)-top*Math.sin(a),z:o.k*Math.sin(a)+top*Math.cos(a),age:.21+.13*Math.sin(clock*18+o.k)})
+    break
+   }
+   case 'boundary':{
+    c.setLineDash([.33,.23]);arc(0,0,o.final);stroke('#ffeac8',.055);c.setLineDash([])
+    arc(0,0,r);c.rect(-13,-13,26,26)
+    const rim=c.createRadialGradient(0,0,r-.01,0,0,12.2)
+    rim.addColorStop(0,'#ffadfff0');rim.addColorStop(.12,'#c338f5bb');rim.addColorStop(1,'#430868ed')
+    c.fillStyle=rim;c.fill('evenodd')
+    arc(0,0,r);stroke('#fff5ff',.1)
+    for(let i=0;i<120;i++){
+     const v=i*2.4+clock*.23,d=r+(.5+.5*Math.sin(i*45+clock*1.1))*(12-r)
+     arc(Math.sin(v)*d,Math.cos(v)*d,.036+.02*Math.sin(i));fill('#fbd3ff',.76)
+    }
+    break
+   }
+   case 'spoke':
+    c.rotate(-a);c.beginPath();c.moveTo(0,1);c.lineTo(0,7.6);stroke('#db74ff',.14)
+    c.beginPath();c.moveTo(-.36,5.2);c.lineTo(0,5.7);c.lineTo(.36,5.2);stroke('#fff4ff',.11)
+    break
+   case 'pizza':{
+    c.translate(x,z);c.rotate(-a)
+    const start=Math.PI/2+w/2,end=Math.PI*2.5-w/2
+    const sector=(l,h,d)=>{c.beginPath();c.moveTo(0,0);c.arc(0,0,d,l,h);c.closePath()}
+    sector(end,start+tau,32);fill('#5ee3bf',.21);stroke('#aaffe8',.13)
+    sector(start,end,32);fill('#611b94',.56);stroke('#ff99ff',.12)
+    c.save();c.clip()
+    const power=o.power,impact=o.hot
+    const rr=2+power*25
+    const pulse=c.createRadialGradient(0,0,0,0,0,rr)
+    pulse.addColorStop(0,'#7013cc4f');pulse.addColorStop(.75,'#cb45ff6e');pulse.addColorStop(1,'#ffbfffaa')
+    arc(0,0,rr);fill(pulse,.96);stroke('#ffcdfc',.13)
+    for(let j=0;j<18;j++){
+     const v=start+(end-start)*j/18
+     c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ffb2ff69',.052)
+     if(impact){
+      c.beginPath()
+      for(let d=1;d<27;d+=.35)c.lineTo(d*Math.cos(v)+.3*Math.sin(d*14+j+clock*18),d*Math.sin(v))
+      stroke('#fff2ff',.087)
+     }
+    }
+    if(impact){c.fillStyle='#ec91ff66';c.fillRect(-40,-40,80,80)}
+    c.restore()
+    for(const v of [start,end]){
+     c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ff8bff',.25);stroke('#ffefff',.091)
+    }
+    break
+   }
+   case 'sweep':{
+    c.scale(o.side,1)
+    c.fillStyle='#34eab858';c.fillRect(o.stop,-12,12-o.stop,24)
+    c.fillStyle='#a5ffdf';c.fillRect(o.stop,-12,.1,24)
+    c.fillStyle='#8911a931';c.fillRect(-12,-12,o.stop+12,24)
+    const wave=c.createLinearGradient(o.k-6,0,o.k,0)
+    wave.addColorStop(0,'#750caeab');wave.addColorStop(.85,'#cb38f5e3');wave.addColorStop(1,'#fffaff')
+    c.fillStyle=wave;c.fillRect(-12,-12,o.k+12,24)
+    for(let j=-11;j<12;j+=3.5){
+     for(let n=0;n<3;n++){
+      const xx=o.k+(o.stop-o.k)*.54+n*.64+Math.sin(clock*5)*.24
+      c.beginPath();c.moveTo(xx-.5,j-.62);c.lineTo(xx,j);c.lineTo(xx-.5,j+.62)
+      stroke('#08211b',.25);stroke('#baffec',.135)
+     }
+     if(o.live)objects({kind:'bolt',x:o.side*o.k,z:j,age:.28+.16*Math.cos(clock*13+j)})
+    }
+    break
+   }
    case 'band':
-    if(s.id==='zikel')break
     c.rotate(a);c.translate(0,o.k)
     c.beginPath();c.rect(-21,-w,42,2*w);fill(color,.36);stroke(color,.13)
     if(o.inv){c.rect(-22,-22,44,44);c.fillStyle='#af42ee7a';c.fill('evenodd')}
@@ -160,6 +247,10 @@ export function arena(canvas){
  glow(boss,0,2,0,'#a13dff',8,.32)
  const light=new T.PointLight('#bd5cff',36,8)
  light.position.set(0,1.9,3.75);boss.add(light)
+ const breathBeam=new T.Mesh(new T.CylinderGeometry(.22,.62,1,20,1,true),magic.field.clone())
+ breathBeam.material.uniforms.clock=magic.clock
+ breathBeam.material.uniforms.tint.value.set('#f084ff')
+ scene.add(breathBeam)
  const impact=new T.Mesh(new T.CylinderGeometry(1.12,1.92,13,48,1,true),magic.field.clone())
  impact.material.uniforms.clock=magic.clock;impact.material.uniforms.tint.value.set('#ff9cfa')
  impact.position.y=6.5;scene.add(impact)
@@ -236,26 +327,16 @@ export function arena(canvas){
   g.visible=true;g.position.set(o.x,0,o.z)
   if(k==='bolt'){
    const fade=clamp(1-o.age*1.25,0,1)
-   g.rotation.y=time*13;g.scale.set(1,fade,1)
+   g.rotation.y=time*13;g.scale.set(.68,fade,.68)
    g.children[0].visible=fade>.32
-   g.children[1].material.opacity=fade;g.children[2].material.opacity=.65*fade
+   g.children[1].material.opacity=fade*.68;g.children[2].material.opacity=.55*fade
   }
   if(k==='wave')g.scale.set(o.r,1,o.r)
   if(k==='ally'){
    g.children[1].material.color.set(o.c)
-   if(!g.userData.tag){
-    const map=texture(96,96,(c,n)=>{
-     c.beginPath();c.arc(48,48,40,0,tau)
-     c.fillStyle='#031614de';c.fill();c.lineWidth=5;c.strokeStyle='#50d4bb';c.stroke()
-     c.fillStyle='white';c.font='bold 54px sans-serif';c.textAlign='center';c.fillText(i+1,48,66)
-    })
-    const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,transparent:true}))
-    tag.position.y=2.28;tag.scale.setScalar(.62);g.add(tag);g.userData.tag=tag
-   }
-   g.userData.tag.visible=!!o.number
   }
   if(k==='orb'||k==='eye'){
-   g.position.y=k==='eye'?3:clamp(o.left*1.3,.2,5)
+   g.position.y=k==='eye'?3:orbHeight(o.left)
    g.children[0].material.color.set(o.c||'#ff3b56')
    g.children[1].material.color.set(o.c||'#ff3b56')
    const tube=g.userData.tube
@@ -264,7 +345,11 @@ export function arena(canvas){
    g.rotation.y=Math.sin(time*2)*.5
    for(let j=2;j<5;j++)g.children[j].rotation.z=time+j*2
   }
-  if(k==='storm')g.rotation.y=time*1.45
+  if(k==='storm'){
+   g.rotation.y=time*1.45
+   const scale=o.scale
+   g.scale.set(scale,.34+.66*scale,scale)
+  }
  }
  beacon.material=beacon.material.clone()
  const view={follow:true,yaw:0,zoom:1,tilt:0}
@@ -276,10 +361,10 @@ export function arena(canvas){
    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
-  const close=preview&&!s.lesson.kick&&s.id!=='ekip'&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
-  const tactical=s.lesson.kick||s.raid||s.board||s.id==='zikel'||s.id==='koruma'||s.id==='ekip'
+  const close=preview&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
+  const tactical=s.raid||s.board||s.id==='zikel'||s.id==='koruma'||['daralma','kanat','nefes'].includes(s.id)
   const follow=!tactical&&!preview&&view.follow
-  const factor=Math.max(1,(close?1.18:s.square?1.23:1.14)/camera.aspect)*view.zoom
+  const factor=(s.id==='daralma'?1.08:1)*Math.max(1,(close?1.18:s.square?1.23:1.14)/camera.aspect)*view.zoom
   const targetZoom=preview&&close?1:follow?(s.square?.53:.74):0
   const aim=follow?(s.square?.65:.81):0
   const focus=new T.Vector3(s.p.x*aim,.52,s.p.z*aim)
@@ -327,25 +412,33 @@ export function arena(canvas){
     m.material.depthWrite=!faded;m.material.needsUpdate=true
    }
   })
-  const raid=s.id==='ekip',nova=s.id==='patlama'
-  const t=s.t-(raid?9.4:0)
-  const flight=raid||nova?clamp(t*1.7,0,1)*clamp(((raid?3.55:3.9)-t)*1.6,0,1):0
-  const lift=s.raid||s.lesson.kick?s.lift:flight*8
+  const t=s.t,nova=s.id==='patlama'
+  const flight=nova?clamp(t*1.7,0,1)*clamp((3.9-t)*1.6,0,1):0
+  const lift=s.lift??flight*8
   const beating=s.hazards.some(o=>o.kind==='wave'&&o.r<2.4)
   const charge=s.windup??(s.hazards.some(o=>o.kind==='cone')?clamp(1-(s.until-s.t)/.72,0,1):0)
   boss.position.set(s.boss.x,.01+lift,s.boss.z-3*flight)
   boss.rotation.x=beating?.125:charge*-.09
   boss.scale.y*=1+charge*.065
-  impact.visible=!!s.nova||(raid||nova)&&t>=(raid?2.05:2.8)&&t<(raid?2.95:3.2)
+  impact.visible=!!s.nova||nova&&t>=2.8&&t<3.2
   burstLight.intensity=impact.visible?196:0
-  boss.rotation.y=(s.id==='goz'||(raid&&s.t>=4&&s.t<8.1))?s.eye:s.id==='acilis'?Math.PI:s.id==='nefes'?-s.side*.65:0
-  if(s.turn!==undefined)boss.rotation.y=s.turn
+  boss.rotation.y=s.turn??(s.id==='goz'?s.eye:0)
   dragon.animate(time,s)
   dragon.neck.rotation.x-=charge*.32
   dragon.wings.forEach((m,i)=>m.rotation.z+=(i?-1:1)*(charge*.24+(lift>0?.24*Math.sin(s.t*9):0)))
+  if(s.wing)dragon.wings.forEach((m,i)=>m.rotation.z+=s.wing*(i?.36:.52))
   dragon.neck.rotation.x-=flight*.23
   flame.material.opacity=.44+.16*Math.sin(time*3.3)+.53*charge
   flame.scale.setScalar(2.7+charge*2.9)
+  const breath=s.hazards.find(o=>o.kind==='sweep'&&o.live)
+  breathBeam.visible=!!breath
+  if(breath){
+   const mouth=dragon.neck.localToWorld(new T.Vector3(0,-.47,1.93))
+   const target=new T.Vector3(breath.k*breath.side,.15,1)
+   breathBeam.position.lerpVectors(mouth,target,.5)
+   breathBeam.scale.y=mouth.distanceTo(target)
+   breathBeam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),mouth.sub(target).normalize())
+  }
   light.intensity=beating?108:32+64*charge
   stars.rotation.y=time*.012;stars.position.y=Math.sin(time*.34)*1.5
   for(let k in pool){used[k]=0;for(let m of pool[k])m.visible=false}

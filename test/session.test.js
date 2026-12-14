@@ -13,22 +13,26 @@ function controls(s){
  const evadeWave=()=>s.hazards.some(o=>o.kind==='wave'&&dist(p,o)-o.r<2.4&&dist(p,o)>o.r)
  switch(s.id){
   case 'halka': return {jump:evadeWave()}
-  case 'acilis': return t<2.3?walk(5,0):walk(0,5)
   case 'kule':{
    const tower=s.hazards.find(o=>o.kind==='orb'&&o.assigned)
    return tower?{...walk(tower.x,tower.z),block:s.tank&&tower.left<.64}:{}
   }
-  case 'daralma':return walk(5*side,3)
+  case 'daralma':return t<7.2?walk(side*2,5):walk(4.35*side,4.35)
   case 'goz':return t<2.71?walk(side*7,-2):walk(0,6)
   case 'darbe':return t<2.01?{}:walk(5,7)
   case 'patlama':return t<3.21?walk(0,11):walk(0,2)
   case 'hortum':return walk(9*Math.sin(t*.50+.68),9*Math.cos(t*.50+.68))
-  case 'zikel':return t%4.25<2.18?walk(0,3.4):walk(0,0)
+  case 'zikel':{
+   const i=Math.min(3,Math.floor(t/4.1))
+   const wait=[[1.4,3],[1.85,1.85],[0,3],[1.4,-1.4]]
+   const enter=[[1.4,0],[-1.85,1.85],[0,1.08],[1.4,1.4]]
+   return walk(...(t%4.1<1.96?wait:enter)[i])
+  }
   case 'kule-halka':return {...(s.tank?walk(0,-6):walk(side*7,7)),block:s.tank&&t>=3.72&&t<4.1,jump:evadeWave()}
   case 'renk':return {...walk(side*5,6),jump:evadeWave()}
   case 'firtina':return {...walk(9*Math.sin(t*.51),9*Math.cos(t*.51)),jump:evadeWave()}
-  case 'nefes':return walk(side*9,t<5.4?6:-2)
-  case 'kanat':return walk(side*(t<3?4:-4),-5)
+  case 'nefes':return walk(side*9,t<6.55?6:-2)
+  case 'kanat':return walk(side*(t<3.2?5:-5),-5)
   case 'koruma':{
    const target=s.hazards.find(o=>o.kind==='disk'&&o.c===s.color&&!s.hazards.some(q=>q.kind==='ally'&&dist(q,o)<.1))
    const f=t<7?1-2.35/dist(target):1
@@ -64,26 +68,6 @@ for(const l of lessons.filter(l=>['kule','kule-halka'].includes(l.id))){
   assert.match(run(new Session(l,true),s=>({...controls(s),block:false})),/blok/)
  })
 }
-
-import {rehearsal} from '../src/lessons.js'
-function rehearsalPath(s){
- const {t,side,p}=s
- const to=(x,z)=>Math.hypot(p.x-x,p.z-z)<.08?{}:{x:x-p.x,z:z-p.z}
- if(t<4.04)return to(side*5.35,2.12)
- if(t<6.5)return to(side*6,-2)
- if(t<9.4)return to(0,3)
- if(t<12.4)return to(0,11)
- return to(0,5)
-}
-test('Rehearsal: both towers, turn the eye, exit and return',()=>{
- for(const r of [0,1])assert.equal(run(new Session(rehearsal,false,()=>r),rehearsalPath),'')
-})
-test('Rehearsal: missed tower, poor aim, late exit and early return',()=>{
- assert.match(run(new Session(rehearsal),()=>({})),/Küre/)
- assert.match(run(new Session(rehearsal),s=>s.t>4&&s.t<6.7?{x:-s.p.x}:rehearsalPath(s)),/ekibe/)
- assert.match(run(new Session(rehearsal),s=>s.t>9?{}:rehearsalPath(s)),/Merkez/)
- assert.match(run(new Session(rehearsal),s=>s.t>11.4?{z:-1}:rehearsalPath(s)),/Merkez/)
-})
 
 import {raid} from '../src/raid.js'
 function raidPath(s){
@@ -123,47 +107,57 @@ test('Raid: complete the entire run with either role',()=>{
   assert.ok(s.t>=60)
  }
 })
-
-import {drills} from '../src/kick.js'
-function kickPath(s){
- const t=s.t+s.lesson.offset
- const to=(x,z)=>Math.hypot(s.p.x-x,s.p.z-z)<.065?{}:{x:x-s.p.x,z:z-s.p.z}
- if(t<5.8)return to(0,2.55)
- if(t<8)return {z:t<5.84?1:0,dash:t<5.84}
- if(t<15.9)return to(s.side*6,3.9)
- if(t<21)return to(-s.side*2,4)
- if(t<26.7)return to(0,10.7)
- return to(0,4)
-}
-for(const d of drills){
- test(d.id+' playable in isolation and from both sides',()=>{
-  for(const r of [.3,.7]){
-   const s=new Session(d,false,()=>r)
-   assert.equal(run(s,kickPath),'')
-   assert.ok(s.t>=d.length)
-  }
- })
-}
-test('Kick: tells own strike and ally strike apart',()=>{
- assert.match(run(new Session(drills[1]),()=>({})),/Kendi alanından/)
- assert.match(run(new Session(drills[1]),s=>s.t+2.7>5.7?{x:1}:{}),/oyuncunun/)
+const lesson=id=>lessons.find(l=>l.id===id)
+test('Zikel: early entry, laser contact and late entry have separate causes',()=>{
+ assert.match(run(new Session(lesson('zikel')),s=>s.p.z>.1?{z:-1}:{}),/Erken girdin/)
+ assert.match(run(new Session(lesson('zikel')),s=>s.t>2&&s.p.z>.1?{z:-1}:{}),/lazerine/)
+ assert.match(run(new Session(lesson('zikel')),s=>s.p.x<1.35?{x:1}:{}),/Mavi patlama/)
 })
-test('Kick: distinguishes early departure, late exit and early return',()=>{
- assert.match(run(new Session(drills[3]),()=>({z:1})),/Mor sınır/)
- assert.match(run(new Session(drills[3]),()=>({})),/Patladığında/)
- assert.match(run(new Session(drills[3]),s=>s.t>6?{z:-1}:kickPath(s)),/Erken döndün/)
-})
-
-test('Kick: isolated orb has a deadline and exit starts without a phantom orb',()=>{
- assert.match(run(new Session(drills[2]),()=>({})),/Küre yere düştü/)
- const exit=new Session(drills[3])
- assert.equal(exit.hazards.some(h=>h.kind==='orb'),false)
- assert.equal(exit.log.length,0)
-})
-test('Kick: late dodge is recognized on both clocks',()=>{
- for(const d of drills.slice(0,2)){
-  const s=new Session(d)
-  run(s,s=>s.t+d.offset<6.39?{...kickPath(s),dash:false,z:s.t+d.offset<5.8?kickPath(s).z:0}:s.t+d.offset<6.44?{z:1,dash:true}:kickPath(s))
-  assert.ok(s.log.some(hit=>hit.label==='Perfect dodge'))
+test('Zikel checks all four walls, including while the player is in the cleared strip',()=>{
+ for(let i=0;i<4;i++){
+  const s=new Session(lesson('zikel'))
+  while(!s.done&&s.t<i*4.1+2.9)s.step(1/120,controls(s))
+  assert.equal(s.done,false)
+  Object.assign(s.p,{x:0,z:0})
+  s.step(1/120)
+  assert.match(s.reason,new RegExp(['Güney','Batı','Doğu','Kuzey'][i]+' lazerine'))
  }
+})
+test('Airborne orb pickup removes its target early and survives leaving the tower',()=>{
+ const s=new Session(lesson('kule'))
+ while(s.t<3.92)s.step(1/120,{...controls(s),jump:s.t>3.2&&s.t<3.23})
+ assert.equal(s.caught,true)
+ assert.equal(s.hazards.some(o=>o.assigned),false)
+ assert.equal(s.log[0].label,'Havada yakaladın')
+ while(s.t<4.7&&!s.done)s.step(1/120,{x:-s.side})
+ assert.equal(s.done,false)
+ assert.equal(run(s,controls),'')
+ assert.equal(s.log.length,2)
+})
+test('A jump from the wrong tower or too early cannot catch an orb',()=>{
+ const s=new Session(lesson('kule'))
+ assert.match(run(s,s=>({jump:s.t>3.4})),/Küre yere/)
+ const early=new Session(lesson('kule'))
+ while(early.t<3.88)early.step(1/120,{...controls(early),jump:early.t>1.9&&early.t<2})
+ assert.equal(early.caught,false)
+})
+test('Pizza swaps sides and allows two individually timed blocks',()=>{
+ const s=new Session(lesson('kanat'))
+ assert.match(run(s,s=>s.t<3.1?controls(s):{}),/İkinci darbe/)
+ const guard=new Session(lesson('kanat'))
+ assert.equal(run(guard,s=>({block:(s.t>2.52&&s.t<3.2)||s.t>4.91})),'')
+ assert.equal(guard.log.filter(h=>h.label==='Kanat bloklandı').length,2)
+})
+test('Breath disappears before the delayed circles hit and the floor reopens',()=>{
+ const s=new Session(lesson('nefes'))
+ assert.equal(run(s,s=>s.t<6.48?controls(s):s.p.x*s.side>1?{x:-s.side}:{}),'')
+ assert.ok(Math.abs(s.p.x)<2)
+ const idle=new Session(lesson('nefes'))
+ assert.match(run(idle,s=>s.t<6?controls(s):{}),/daireye/)
+})
+test('Shrink: rushing directly to the landing spot or orb fails',()=>{
+ const s=new Session(lesson('daralma'))
+ assert.match(run(s,s=>s.p.z>1?{z:-1}:{}),/İniş/)
+ const rush=new Session(lesson('daralma'))
+ assert.match(run(rush,s=>s.t<1.45?{x:s.side*4.35-s.p.x,z:4.35-s.p.z}:{}),/Hortum/)
 })

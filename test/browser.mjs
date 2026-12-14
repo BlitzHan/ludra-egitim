@@ -29,7 +29,7 @@ try{
  await page.waitForSelector('[data-mode="result"]',{timeout:10000})
  assert.equal(await page.locator('#prompt h2').innerText(),'Başarılı')
  await page.reload()
- assert.equal(await page.locator('#count').textContent(),'1 / 17')
+ assert.equal(await page.locator('#count').textContent(),'1 / '+lessons.length)
  await page.keyboard.press('r')
  await page.keyboard.press('p')
  await page.waitForSelector('[data-mode="paused"]')

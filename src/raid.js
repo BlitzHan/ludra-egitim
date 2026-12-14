@@ -1,6 +1,6 @@
 // A compressed practice timeline. All coordinates, actors and movement persist across the casts.
 export const raid={
- id:'baskin',name:'Baskın provası',phase:1,length:60,video:17,
+ id:'baskin',name:'Baskın Simülasyonu',phase:1,length:60,video:17,
  goal:'Üç canla 60 saniye dayan. Ejderhayı izle, küreni al ve patlamadan çık.',
  guide:'Her 20 saniyede yeni bir saldırı dizisi başlar. Darbeden sonra ejderhanın indiği tarafa dön. Küre düşerken dalgaları atla, hortumlardan uzak dur. Bakış kilitlenince koniden çık. Ejderha havalandığında dışarı koş ve patlamadan sonra içeri dön. Üçüncü hatada tur biter. R ile aynı düzeni tekrar edebilirsin. Bu, ilk fazı çalıştıran hızlandırılmış bir provadır.'
 }
@@ -66,17 +66,10 @@ export function runRaid(s,dt,{put,disk,cone,cue,tornado,waves,orb,band}){
    put('ally',q,{c:'#63ffe5'})
   })
  }
- if(u>=4.7&&u<fall+.15){
-  const key=base+'tower'
-  if(u<fall)orb(target,base+fall,s.tank)
-  else if(!s.checks.has(key)){
-   const miss=delta(p,target)>1.62
-   s.resolve(key,miss?'Küre kaçtı':s.tank&&!s.block?'Küre bloklanmadı':'','Küre yakalandı')
-  }
- }
+ if(u>=4.7&&u<fall+.15)orb(target,base+fall,s.tank)
  if(u>=5.32&&u<12.5){
   waves([base+launch,base+launch+gap],speed)
-  if(u<fall)step(s.tank?'Zıpla ve kırmızıyı blokla':'Mavi küreye git • halkayı atla',fall)
+  if(u<fall&&!s.checks.has('orb'+(base+fall)))step(s.tank?'Zıpla ve kırmızıyı blokla':'Mavi küreye git • halkayı atla',fall)
   else if(u<fall+gap+.32)step('İkinci halkayı atla',fall+gap)
   else step('Hortumdan uzaklaş',12.5)
   s.windup=Math.max(0,1-Math.min(Math.abs(u-launch),Math.abs(u-launch-gap))/.7)

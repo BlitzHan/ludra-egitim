@@ -31,7 +31,7 @@ function material(code,uniforms,opts={}){
   uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,...opts})
 }
 const floor=`
- uniform vec2 normal1,normal2;
+ uniform vec2 normal1;
  uniform float enabled,late,phase;
  void main(){
   vec2 p=(v-.5)*vec2(24.,-24.);
@@ -47,20 +47,17 @@ const floor=`
    float u=dot(normal1,vec2(p.y,-p.x));
    float edge=abs(d)-1.65;
    float wobble=(cloud(vec2(2.5*u,clock*3.))-.5);
-   float strike=smoothstep(1.32,2.1,phase)*(1.-smoothstep(2.13,2.39,phase));
+   float strike=smoothstep(1.25,1.62,phase)*(1.-smoothstep(1.88,1.96,phase));
    float electric=line(d+.81*wobble,.045)+.53*line(d+2.*wobble,.017);
-   vec3 light=mix(vec3(.88,.47,1.),vec3(.3,.86,1.),late);
+   vec3 light=mix(mix(vec3(1.,.49,.12),vec3(.88,.47,1.),strike),vec3(.3,.86,1.),late);
+   float nova=smoothstep(2.,3.46,phase);
+   col+=late*step(0.,edge)*nova*vec3(.14,.46,.9)*(.36+gas+.62*dust);
+   col+=late*step(3.46,phase)*step(0.,edge)*vec3(.3,.8,1.)*gas;
+   col+=light*line(edge+max(0.,1.62-phase),.03)*(1.-late);
    col+=light*(line(edge,.045)*1.7+line(edge+.085*wobble,.14)*gas);
    col+=mix(1.-step(0.,edge),step(0.,edge),late)*mix(vec3(.57,.14,.75),vec3(.12,.39,.86),late)*(.19+gas*.32+dust);
-   col+=vec3(1.,.8,1.)*(1.-late)*electric*(1.6+strike*2.);
+   col+=vec3(1.,.8,1.)*(1.-late)*electric*(.12+strike*3.5);
    col+=strike*light*exp(-abs(d))*.72;
-   float r=dot(p,normal2)-2.1;
-   float ramp=smoothstep(2.6,4.,phase);
-   float cross=dot(vec2(-p.y,p.x),normal2);
-   float lane=abs(fract(cross/1.6+.5)-.5);
-   vec3 fire=vec3(1.,.34,.16);
-   col+=fire*line(r,.052)*1.38;
-   col+=step(0.,r)*fire*(.065+gas*.32+(.35+ramp)*line(lane,.024));
   }
   gl_FragColor=vec4(col*.86,1.);
  }`
@@ -78,7 +75,7 @@ const walls=`
   gl_FragColor=vec4(vec3(.6,.5,1.)*ray,1.);
  }`
 export function astral(scene){
- const clock={value:0},u={clock,normal1:{value:new T.Vector2()},normal2:{value:new T.Vector2()},enabled:{value:0},late:{value:0},phase:{value:0}}
+ const clock={value:0},u={clock,normal1:{value:new T.Vector2()},enabled:{value:0},late:{value:0},phase:{value:0}}
  const floorFX=new T.Mesh(new T.PlaneGeometry(24,24),material(floor,u))
  floorFX.rotation.x=-Math.PI/2;floorFX.position.y=.045;floorFX.renderOrder=1
  const fence=new T.Group(),wallMat=material(walls,{clock}),panel=new T.PlaneGeometry(24,6)
@@ -107,9 +104,9 @@ export function astral(scene){
   u.enabled.value=+(s.id==='zikel')
   for(let m of fence.children)m.visible=m.position.x*camera.position.x+m.position.z*camera.position.z<75
   if(u.enabled.value){
-   let [main,laser]=s.hazards.filter(o=>o.kind==='band')
-   u.normal1.value.set(-Math.sin(main.a),Math.cos(main.a));u.normal2.value.set(-Math.sin(laser.a),Math.cos(laser.a))
-   u.phase.value=s.t%4.25;u.late.value=+main.inv
+   const main=s.hazards.find(o=>o.kind==='rift')
+   u.normal1.value.set(-Math.sin(main.a),Math.cos(main.a))
+   u.phase.value=main.u;u.late.value=+main.clear
   }
  }
  const vortex=material(`

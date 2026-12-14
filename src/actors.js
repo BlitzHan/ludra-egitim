@@ -169,7 +169,7 @@ export function wyrm(){
   neck.position.set(.14*Math.sin(t*1.1),2.86+.12*breath,1.7)
   neck.rotation.set(.19+.065*breath,Math.sin(.98*t)*.11,Math.sin(t*.72)*.06)
   jaw.rotation.x=.07+Math.max(0,Math.sin(t*2.13))*(charge?.39:.21)
-  tail.rotation.y=Math.sin(t*1.45)*(s.id==='acilis'?.72:.21)
+  tail.rotation.y=Math.sin(t*1.45)*.21
   trunk.scale.y=1+.018*breath
   wings.forEach((w,i)=>{
    w.rotation.z=(i?-1:1)*(.089*breath+(s.id==='kanat'?.18*Math.sin(t*3):0))
