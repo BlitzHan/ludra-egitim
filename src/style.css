@@ -242,3 +242,38 @@ footer span:nth-child(3) kbd{min-width:40px}
  [data-mode=play] #powers{bottom:23%}
  #bossbar{top:108px;width:88%}
 }
+
+
+/* Online Scoreboard button, modal table, and post-raid submit bar */
+#boardBtn{height:37px;padding:0 14px;border-radius:8px;color:#ffe2a8;background:#d59f3b16;border:1px solid #e0ad5248}
+#boardBtn:hover{background:#e0ad5230;color:#fff3d4}
+dialog.wide-dialog{width:min(760px,95vw)}
+.board-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.board-tabs{display:flex;gap:5px;flex-wrap:wrap}
+.board-tabs button{padding:6px 11px;border-radius:7px;font-size:12px;background:#ffffff08;border:1px solid #ffffff16;color:#cbc5da}
+.board-tabs button.on{background:#a075ff2e;border-color:#c6a2ff77;color:#f3ebff}
+.board-wrap{max-height:54vh;overflow:auto;border:1px solid #ffffff14;border-radius:10px;background:#110e1a}
+.board-table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+.board-table th,.board-table td{padding:9px 10px;text-align:left;border-bottom:1px solid #ffffff0d;white-space:nowrap}
+.board-table th{position:sticky;top:0;background:#191527;color:#ada5c2;font-size:11px;font-weight:650;letter-spacing:.4px;text-transform:uppercase}
+.board-table tr:last-child td{border-bottom:none}
+.board-table tr.me{background:#a075ff1c}
+.rank{font-weight:750;color:#a59db8}.rank.r1{color:#ffd86b}.rank.r2{color:#dce3f0}.rank.r3{color:#f0a875}
+.pts{font-weight:750;color:#8efae0}
+.role-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:650;background:#ffffff12;color:#cfc7e0}
+.role-tag.tank{background:#ff5c7224;color:#ff9ba9}
+.clear-ok{color:#78f5d4;margin-left:5px;font-weight:700}
+.board-empty{padding:28px 16px;text-align:center;color:#aca4bf;font-size:13px}
+
+.submit-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 auto 14px;pointer-events:auto}
+.submit-box input{width:170px;height:40px;padding:0 12px;border-radius:8px;border:1px solid #ffffff2e;background:#141022e8;color:#fff;font:500 13px Inter,sans-serif}
+.submit-box input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.submit-box button{height:40px;padding:0 16px;border-radius:8px;font-size:13px}
+.score-pill{padding:6px 12px;border-radius:99px;background:#2dd4bf1c;border:1px solid #4be8c852;color:#9cfce4;font-weight:700;font-size:13px}
+.submit-msg{font-size:12px;color:#9ef5dc;width:100%;text-align:center;margin-top:2px}
+.submit-msg.err{color:#ff9fa8}
+
+@media(max-width:650px){
+ #boardBtn{font-size:11px;padding:0 8px;gap:4px}
+ .board-table th:nth-child(5),.board-table td:nth-child(5),.board-table th:nth-child(6),.board-table td:nth-child(6){display:none}
+}

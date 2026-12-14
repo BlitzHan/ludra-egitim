@@ -6,7 +6,8 @@ import {drills} from './tempo'
 import {lessons,clock,videoURL} from './lessons'
 import {createShotCaller} from './voice'
 import {createRotation} from './rotation'
-import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers,Megaphone,Sparkles,Crown} from 'lucide'
+import {computeScore,fetchScores,submitScore,cleanName} from './board'
+import {createElement,CircleCheck,Eye,Flame,Tornado,Swords,Waves,Grid2X2,Grid3X3,Wind,ScanLine,Shrink,Expand,Play,CircleHelp,Maximize,Minimize,Volume2,VolumeX,Settings2,Zap,ArrowRight,RotateCcw,Pause,Menu,X,ExternalLink,Diamond,CirclePlay,Orbit,Eclipse,ShieldPlus,Mouse,ChevronDown,Clock3,Feather,Layers,Megaphone,Sparkles,Crown,Trophy} from 'lucide'
 
 const $=s=>document.querySelector(s)
 const icon=(data,size=18)=>createElement(data,{width:size,height:size,'stroke-width':1.7,'aria-hidden':'true'}).outerHTML
@@ -21,7 +22,7 @@ function keyUp(k){
 let lesson,session,mode,scene,previous=0,ctx,joystick,drag,warm=null,lastRoute=''
 const shotCaller=createShotCaller()
 const rotation=createRotation()
-let prefs={follow:true,sound:false,voice:false,rotation:false,tank:false,hints:true,speed:1,stats:{},pressure:true,pressureStats:{}}
+let prefs={follow:true,sound:false,voice:false,rotation:false,tank:false,hints:true,speed:1,stats:{},pressure:true,pressureStats:{},nick:''}
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('ludra-v1')))}catch{}
 // Existing progress belongs to the original learning exercises, not to the new rules.
 function progress(){return prefs.pressure?prefs.pressureStats:prefs.stats}
@@ -63,6 +64,7 @@ $('#rotBtn').onclick=()=>{
 setIcon('#menu',Menu);setIcon('#settings',Settings2);setIcon('#close',X)
 setIcon('#full',Maximize);setIcon('#pause',Pause)
 $('#warm').insertAdjacentHTML('afterbegin',icon(Flame,17))
+$('#boardBtn').insertAdjacentHTML('afterbegin',icon(Trophy,16))
 $('#guide').insertAdjacentHTML('afterbegin',icon(CircleHelp,17))
 $('#speedLabel').insertAdjacentHTML('afterbegin',icon(Clock3,15))
 $('#speedLabel').insertAdjacentHTML('beforeend',icon(ChevronDown,14))
@@ -182,7 +184,43 @@ function setMode(next){
   prompt.innerHTML='<h2>'+result+'</h2><p>'+(last?warm.wins+' / '+warm.list.length+' mekanik başarılı. '+(fail||''):fail||lesson.name+' tamamlandı. '+st.tries+' denemede '+st.wins+' başarı.')+(extras?' · '+extras:'')+'</p><div class="buttons"></div>'
   if(session.raid){
    const missed=session.log.filter(a=>a.error).map(a=>a.label)
-   prompt.querySelector('p').textContent=Math.min(lesson.length,session.t).toFixed(1)+' sn · En iyi seri '+session.best+(extras?' · '+extras:'')+' · '+(missed.length?missed.join(' / '):'Kusursuz tur')
+   const survived=Math.min(lesson.length,session.t)
+   const cleared=!fail
+   const score=computeScore({
+    survivedSec:survived,cleared,livesLeft:session.life,bestStreak:session.best,
+    avgJumpMs:avgJump,rotationUptime:rotSnap&&rotSnap.casts?rotSnap.uptime:null,
+    tempo:session.pressure?'pressure':'learning'
+   })
+   prompt.querySelector('p').textContent=survived.toFixed(1)+' sn · En iyi seri '+session.best+(extras?' · '+extras:'')+' · '+(missed.length?missed.join(' / '):'Kusursuz tur')
+   const box=document.createElement('div')
+   box.className='submit-box'
+   box.innerHTML='<span class="score-pill">'+score+' puan</span><input id="nickInput" maxlength="24" placeholder="Oyuncu adın (örn. BlitzHan)" value="'+(prefs.nick||'').replace(/"/g,'&quot;')+'"><button class="primary" id="sendScore">Skoru gönder</button><div class="submit-msg" id="sendMsg"></div>'
+   prompt.insertBefore(box,prompt.querySelector('.buttons'))
+   const sendBtn=box.querySelector('#sendScore')
+   const nickEl=box.querySelector('#nickInput')
+   const msgEl=box.querySelector('#sendMsg')
+   const doSubmit=async()=>{
+    const nick=cleanName(nickEl.value)
+    if(nick.length<2){msgEl.className='submit-msg err';msgEl.textContent='En az 2 karakterlik ad gir.';nickEl.focus();return}
+    prefs.nick=nick;save()
+    sendBtn.disabled=true;sendBtn.textContent='Gönderiliyor...'
+    msgEl.className='submit-msg';msgEl.textContent=''
+    try{
+     await submitScore({
+      player_name:nick,mode:lesson.id,tempo:session.pressure?'pressure':'learning',
+      role:session.tank?'tank':'dps',cleared,survived_sec:survived,lives_left:session.life,
+      best_streak:session.best,avg_jump_ms:avgJump,
+      rotation_uptime:rotSnap&&rotSnap.casts?rotSnap.uptime:null,score
+     })
+     sendBtn.textContent='Kaydedildi ✓'
+     msgEl.textContent='Skor online liderlik tablosuna eklendi!'
+    }catch(err){
+     sendBtn.disabled=false;sendBtn.textContent='Skoru gönder'
+     msgEl.className='submit-msg err';msgEl.textContent=err.message||'Bağlantı hatası'
+    }
+   }
+   sendBtn.onclick=doSubmit
+   nickEl.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doSubmit()}}
    if(warm&&!last){
     add('Sıradaki '+icon(ArrowRight),()=>{
      warm.index++;lesson=warm.list[warm.index];lastRoute=lesson.id
@@ -194,6 +232,7 @@ function setMode(next){
    }else{
     add(icon(RotateCcw)+'Aynı düzen',()=>start(true))
     add('Yeni düzen '+icon(ArrowRight),()=>{prepare();start()},'secondary')
+    add(icon(Trophy,16)+'Skorboard',()=>openBoard(lesson.id,session.pressure?'pressure':'learning'),'secondary')
    }
    return
   }
@@ -247,12 +286,45 @@ function beginWarm(kind='weekly'){
  lesson=warm.list[0];lastRoute=lesson.id
  history.replaceState(null,'','#/'+lesson.id);title();nav();dialog.close();prepare()
 }
-function modal(name,html){
+function modal(name,html,wide=false){
  if(mode==='play')pause()
+ dialog.classList.toggle('wide-dialog',wide)
  dialog.querySelector('h2').textContent=name
  $('#content').innerHTML=html
  dialog.showModal()
 }
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openBoard(initMode,initTempo){
+ let bMode=initMode||(session?.raid?lesson.id:'tam-baskin')
+ let bTempo=initTempo||(prefs.pressure?'pressure':'learning')
+ const modeNames=[['tam-baskin','Tam Baskın'],['baskin','Faz 1'],['baskin-2','Faz 2']]
+ modal('Online Liderlik Tablosu','<div class="board-bar"><div class="board-tabs" id="bModes">'+modeNames.map(([id,lbl])=>'<button data-m="'+id+'">'+lbl+'</button>').join('')+'</div><div class="spacer"></div><div class="board-tabs" id="bTempos"><button data-t="pressure">Baskın Temposu</button><button data-t="learning">Öğrenme</button></div><button class="secondary" id="bRefresh" style="height:31px;padding:0 10px;margin:0;font-size:12px">Yenile</button></div><div class="board-wrap" id="bBody"><div class="board-empty">Yükleniyor...</div></div>',true)
+ const load=async()=>{
+  for(const b of $('#bModes').children)b.classList.toggle('on',b.dataset.m===bMode)
+  for(const b of $('#bTempos').children)b.classList.toggle('on',b.dataset.t===bTempo)
+  $('#bBody').innerHTML='<div class="board-empty">Skorlar yükleniyor...</div>'
+  try{
+   const rows=await fetchScores(bMode,bTempo,30)
+   if(!rows.length){
+    $('#bBody').innerHTML='<div class="board-empty">Bu modda henüz kayıtlı skor yok. İlk skoru sen gönder!</div>'
+    return
+   }
+   const me=cleanName(prefs.nick).toLowerCase()
+   $('#bBody').innerHTML='<table class="board-table"><thead><tr><th>#</th><th>Oyuncu</th><th>Puan</th><th>Süre</th><th>Can</th><th>Seri</th><th>Zıplama / Rot.</th></tr></thead><tbody>'+rows.map((r,i)=>{
+    const isMe=me&&r.player_name.toLowerCase()===me
+    const extra=[r.avg_jump_ms!=null?'±'+r.avg_jump_ms+'ms':'',r.rotation_uptime!=null?'%'+r.rotation_uptime:''].filter(Boolean).join(' · ')||'—'
+    return '<tr'+(isMe?' class="me"':'')+'><td class="rank '+(i<3?'r'+(i+1):'')+'">'+(i+1)+'</td><td>'+esc(r.player_name)+'<span class="role-tag '+(r.role==='tank'?'tank':'')+'">'+(r.role==='tank'?'Tank':'DPS')+'</span>'+(r.cleared?'<span class="clear-ok" title="Tamamlandı">✓</span>':'')+'</td><td class="pts">'+r.score+'</td><td>'+Number(r.survived_sec).toFixed(1)+' sn</td><td>'+'♥'.repeat(Math.max(0,r.lives_left))+'</td><td>'+r.best_streak+'</td><td>'+extra+'</td></tr>'
+   }).join('')+'</tbody></table>'
+  }catch(err){
+   $('#bBody').innerHTML='<div class="board-empty">Skorboard yüklenemedi: '+esc(err.message||err)+'</div>'
+  }
+ }
+ $('#bModes').onclick=e=>{const b=e.target.closest('button');if(b){bMode=b.dataset.m;load()}}
+ $('#bTempos').onclick=e=>{const b=e.target.closest('button');if(b){bTempo=b.dataset.t;load()}}
+ $('#bRefresh').onclick=load
+ load()
+}
+$('#boardBtn').onclick=()=>openBoard()
 $('#close').onclick=()=>dialog.close()
 $('#warm').onclick=()=>{
  modal('Haftalık Ludra Isınması','<p>Haftada bir girilen Ludra öncesi soğuk elleri açmak için zayıf/kritik 5 mekanik + 1 canlı baskın simülasyonu veya rastgele 5 mekanik seç.</p><div class="warmOpts"><button class="primary" id="warmWeekly">Haftalık Isınma (5 kritik + Baskın) '+icon(ArrowRight)+'</button><button class="secondary" id="warmRand">Rastgele 5 mekanik</button></div>')
@@ -291,7 +363,7 @@ document.addEventListener('fullscreenchange',wideIcon)
 window.addEventListener('blur',()=>{release();if(mode==='play')pause()})
 window.addEventListener('hashchange',route)
 window.addEventListener('keydown',e=>{
- if(dialog.open||e.target.tagName==='SELECT'||e.altKey||e.metaKey||e.ctrlKey)return
+ if(dialog.open||['SELECT','INPUT','TEXTAREA'].includes(e.target.tagName)||e.altKey||e.metaKey||e.ctrlKey)return
  const k=e.code
  if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault()
  if(e.repeat)return

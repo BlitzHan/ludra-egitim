@@ -60,3 +60,14 @@ test('Wave jump records millisecond timing offset in Session.jumpMs',()=>{
  assert.equal(s.reason,'')
  assert.equal(s.jumpMs.length,2)
 })
+
+
+import {computeScore,cleanName} from '../src/board.js'
+
+test('Scoreboard formula rewards clears, remaining lives, streak, jump precision and pressure tempo',()=>{
+ const base=computeScore({survivedSec:60,cleared:false,livesLeft:0,bestStreak:5,avgJumpMs:null,rotationUptime:null,tempo:'learning'})
+ const cleared=computeScore({survivedSec:108,cleared:true,livesLeft:4,bestStreak:15,avgJumpMs:25,rotationUptime:90,tempo:'pressure'})
+ assert.ok(cleared>base)
+ assert.ok(cleared<=10000)
+ assert.equal(cleanName('  Blitz   Han  '),'Blitz Han')
+})
