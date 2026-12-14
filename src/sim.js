@@ -1,6 +1,6 @@
 import {shrink,zikel,pizza,breath} from './patterns.js'
 export const orbHeight=left=>Math.max(.2,Math.min(5.6,.2+left*1.68))
-import {runRaid,makePlan} from './raid.js'
+import {runRaid,makePlan,runRaid2,makePlan2,runFullRaid,makeFullPlan} from './raid.js'
 import {learning,pressure as pressureRules,drills,drillPlan} from './tempo.js'
 export const dist = (a,b={x:0,z:0})=>Math.hypot(a.x-b.x,a.z-b.z)
 export const clamp = (v,a,b)=>Math.max(a,Math.min(b,v))
@@ -17,19 +17,23 @@ export class Session {
  constructor(lesson,tank=false,rng=Math.random,plan=null,pressure=false){
   this.lesson=lesson
   this.id=lesson.id
-  this.raid=this.id==='baskin'
+  this.raid=this.id==='baskin'||this.id==='baskin-2'||this.id==='tam-baskin'
+  this.raidKind=this.id==='baskin-2'?2:this.id==='tam-baskin'?3:this.id==='baskin'?1:0
   this.pressure=pressure
   this.rules=pressure?pressureRules:learning
   this.length=pressure&&!this.raid?drills[this.id][0]:lesson.length
-  this.tank=tank&&['kule','kule-halka','baskin'].includes(this.id)
+  this.tank=tank&&['kule','kule-halka','baskin','baskin-2','tam-baskin'].includes(this.id)
   this.checks=new Set()
   this.log=[]
-  this.life=this.raid?3:1
+  this.maxLife=this.raidKind===3?4:this.raid?3:1
+  this.life=this.maxLife
+  this.bossHp=this.raid?100:null
+  this.jumpMs=[]
   this.streak=this.best=0
   this.lastHit=-10
   this.queuedJump=this.queuedDash=-10
   this.blockStart=-10;this.blockReady=0
-  this.plan=plan||(this.raid?makePlan(rng,pressure):drillPlan(rng,pressure))
+  this.plan=plan||(this.raidKind===1?makePlan(rng,pressure):this.raidKind===2?makePlan2(rng,pressure):this.raidKind===3?makeFullPlan(rng,pressure):drillPlan(rng,pressure))
   this.board=this.id.startsWith('bingo')
   this.square=lesson.phase===2||this.board
   this.side=this.raid?1:this.plan.side
@@ -39,7 +43,7 @@ export class Session {
   if(this.id==='daralma')this.p=point(0,10)
   if(this.id==='hortum')this.p=point(0,8)
   if(this.id==='patlama')this.p=point(0,2)
-  if(this.id==='zikel')this.p=point(0,3)
+  if(this.id==='zikel'||this.id==='baskin-2')this.p=point(0,3)
   if(this.id==='kanat')this.p=point(0,-2)
   if(this.id==='nefes')this.p=point(-5*this.side,4)
   if(this.board)this.p=point(-2,2)
@@ -112,7 +116,7 @@ export class Session {
    let f=11.8/dist(p)
    p.x*=f;p.z*=f
   }
-  if(!this.board && this.id!=='zikel' && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
+  if(!this.board && this.id!=='zikel' && !this.hideBoss && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
   this.events(dt)
   if(t>=this.length)this.finish()
  }
@@ -141,7 +145,9 @@ export class Session {
      this.resolve(key,age<(hard?.13:.08)?'Geç zıpladın. Halkaya biraz daha erken gir.':age<1.24?'Erken zıpladın. Halka geçmeden yere indin.':'Halka sana yerdeyken ulaştı. Biraz yaklaşınca zıpla.')
     }else if(gap<=-rules.wave){
      const ms=Math.round(1000*(t-this.jump-.395-rules.wave/speed))
-     this.resolve(key,'',Math.abs(ms)<=95?'Kusursuz atlayış':'Halka geçildi')
+     this.jumpMs.push(ms)
+     const tag=(ms>=0?'+':'')+ms+' ms'
+     this.resolve(key,'',Math.abs(ms)<=95?'Kusursuz atlayış ('+tag+')':'Halka geçildi ('+tag+')')
     }
    }
   }
@@ -170,7 +176,16 @@ export class Session {
    tornado(q)
   }
   cue(this.lesson.goal,this.length)
-  if(this.raid)return runRaid(this,dt,{put,disk,cone,cue,tornado,waves,orb,band})
+  if(this.raid){
+   const api={put,disk,cone,cue,tornado,waves,orb,band}
+   if(this.raidKind===2){
+    this.bossHp=Math.max(0,50-(this.t/this.length)*50)
+    return runRaid2(this,dt,api)
+   }
+   if(this.raidKind===3)return runFullRaid(this,dt,api)
+   this.bossHp=Math.max(50,100-(this.t/this.length)*50)
+   return runRaid(this,dt,api)
+  }
   const {delay,gap}=this.plan
   const waveSpeed=hard?10.25:8.5
   const spacing=hard?1.08+gap*.24:1.47

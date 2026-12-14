@@ -196,3 +196,49 @@ footer span:nth-child(3) kbd{min-width:40px}
 @media(min-width:651px) and (max-width:1120px){
  [data-mode=play] #status{display:none}
 }
+
+
+/* Phase 2 / Full Raid sidebar cards, Boss HP bar, MMO Action Hotbar & toggles */
+.raids{display:flex;flex-direction:column;gap:6px;margin:10px 15px 4px}
+.raids a{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;font-size:12.5px;font-weight:560;border-radius:8px;border:1px solid #cf96434d;background:#d59f3b0e;color:#ffd69e}
+.raids a small{color:inherit;margin:0 0 0 auto;font-size:10.5px;opacity:.85}
+.raids a:hover,.raids a.selected{background:#ffc27724;border-color:#ffca8199}
+#raid2{color:#c9b8ff;background:#8e68ff12;border-color:#a580ff45}
+#raid2:hover,#raid2.selected{background:#a580ff28;border-color:#c6a8ff99}
+#fullraid{color:#8bf7dc;background:#2dd4bf12;border-color:#3ee6c44a}
+#fullraid:hover,#fullraid.selected{background:#2dd4bf28;border-color:#68f7db9e}
+
+.icon.on{color:#e2ceff;background:#a075ff2c;border:1px solid #c29dff66;box-shadow:0 0 14px #9d68ff2e}
+.rate{font-size:10px;font-weight:600;padding:2px 6px;border-radius:99px;margin-right:6px;letter-spacing:.2px}
+.rate.cold{background:#ff944d22;color:#ffbf86;border:1px solid #ff944d44}
+.rate.warm{background:#63ffe11a;color:#8cf7df;border:1px solid #63ffe13a}
+
+#bossbar{position:absolute;top:60px;left:50%;transform:translateX(-50%);width:min(380px,46%);pointer-events:none;z-index:2;background:#0b0718cc;border:1px solid #ffffff20;border-radius:8px;padding:6px 11px 8px;backdrop-filter:blur(6px)}
+#game.northBoss[data-mode=play] #bossbar{top:14px;left:auto;right:15px;transform:none;width:min(260px,30%)}
+.bosshead{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:1.4px;font-weight:700;color:#e7d5ff;margin-bottom:5px}
+#bosshp{font-variant-numeric:tabular-nums;color:#ff9bb3}
+.bosstrack{position:relative;height:7px;border-radius:4px;background:#241933;overflow:hidden}
+#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#c93769,#f06292,#ffb199);transition:width .14s linear}
+.bosstrack .notch{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ffffffaa}
+
+#hotbar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:6px;pointer-events:none;z-index:2}
+[data-mode=play] #hotbar{display:flex}
+[data-mode=play] #powers{bottom:70px}
+.slot{position:relative;width:44px;height:44px;border-radius:8px;background:#0d091ad9;border:1px solid #ffffff28;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#efeaff;overflow:hidden;box-shadow:0 4px 14px #0006}
+.slot .k{font-size:11px;font-weight:750;line-height:1;z-index:2}
+.slot .n{font-size:9px;color:#b8b0cc;margin-top:2px;z-index:2;letter-spacing:.1px}
+.slot .cd{position:absolute;inset:0;background:#070511c4;display:grid;place-items:center;font-size:12px;font-weight:700;color:#ffdf9e;z-index:3;font-variant-numeric:tabular-nums}
+.slot.rec{border-color:#ffd77a;box-shadow:0 0 14px #ffca5775,inset 0 0 10px #ffd77a2b}
+.slot.rec .k{color:#ffe59e}
+.slot.active{border-color:#78ffe0;background:#1a3638d9;box-shadow:0 0 14px #56ffd955}
+.slot.flash{transform:scale(.93);border-color:#fff}
+.slot.sep{width:1px;height:28px;background:#ffffff24;border:none;border-radius:0;box-shadow:none;margin:0 2px}
+#uptime{color:#ffe09c}
+.warmOpts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.warmOpts button{width:100%;margin-top:0!important}
+
+@media(pointer:coarse),(max-width:650px){
+ #hotbar{display:none!important}
+ [data-mode=play] #powers{bottom:23%}
+ #bossbar{top:108px;width:88%}
+}

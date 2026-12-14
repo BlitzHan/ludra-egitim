@@ -62,6 +62,9 @@ function warnings(ctx,s,objects,clock,preview){
     if(kind==='orb'&&o.assigned){
      c.beginPath();c.arc(x,z,r+.31,-Math.PI/2,-Math.PI/2+tau*clamp(1-o.left/4,0,1))
      stroke('#fff',.14)
+     // Inward-shrinking drop ring shows orb altitude for exact Space jump / Q block timing.
+     const dropFrac=clamp((orbHeight(o.left)-.2)/5.4,0,1)
+     arc(x,z,Math.max(.14,r*dropFrac));stroke(dropFrac<.36?'#ffe88c':'#ffffffb0',dropFrac<.36?.12:.06)
     }
     arc(x,z,r*.86);stroke('#ffffff99',.035)
     if(kind!=='disk')objects(kind==='orb'?{...o,r}:o)
@@ -87,6 +90,17 @@ function warnings(ctx,s,objects,clock,preview){
       objects({kind:'bolt',x:xx,z:zz,age:o.u-1.62})
      }
     }
+    // Draw true compass wall markers (N/S/E/W) unrotated for real Zikel orientation practice.
+    c.save()
+    c.rotate(-a)
+    c.font='700 0.82px Inter, Arial, sans-serif'
+    c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='rgba(235, 220, 255, 0.72)'
+    c.fillText('KUZEY',0,-11.05)
+    c.fillText('GÜNEY',0,11.05)
+    c.fillText('BATI',-10.65,0)
+    c.fillText('DOĞU',10.65,0)
+    c.restore()
     break
    }
    case 'ray':{
@@ -191,6 +205,13 @@ function warnings(ctx,s,objects,clock,preview){
      fill(found?'#63ffe1':used?'#ed4058':'#966bef',found?.6:used?.46:.19)
      stroke(found?'#efffff':'#f3bfff',found?.23:.055)
      if(found)objects({kind:'safe',x:i,z:j,c:'#63ffe1'})
+    }
+    // Classic 1-2-3-4 AION 2 raid markers on inner Bingo quadrants for callout orientation.
+    c.font='700 1.05px Inter, Arial, sans-serif'
+    c.textAlign='center';c.textBaseline='middle'
+    for(const [mx,mz,lbl] of [[-6,-6,'1'],[6,-6,'2'],[-6,6,'3'],[6,6,'4']]){
+     arc(mx,mz,.78);fill('#0c081a',.55);stroke('#ffe6a6',.07)
+     c.fillStyle='#ffe8ad';c.fillText(lbl,mx,mz+.05)
     }
     break
    default:objects(o)
@@ -401,7 +422,7 @@ export function arena(canvas){
   beacon.renderOrder=10;beacon.material.depthTest=false;beacon.material.transparent=true
   beacon.rotation.y=time*2
   beacon.material.color.set(s.aura||cyan)
-  boss.visible=!s.board&&s.id!=='zikel'
+  boss.visible=!s.board&&s.id!=='zikel'&&!s.hideBoss
   boss.scale.setScalar(s.square?.82:1)
   // Keep the player visible when a large wing passes in front of the camera.
   const nearest=new T.Line3(camera.position,player.g.position).closestPointToPoint(

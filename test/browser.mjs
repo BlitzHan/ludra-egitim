@@ -49,8 +49,16 @@ try{
   await page.keyboard.press('p')
  }
  console.log('Started all lessons')
+ for(const sel of ['#raid','#raid2','#fullraid']){
+  await page.locator(sel).click()
+  await page.waitForSelector('[data-mode="ready"]')
+  await page.locator('#prompt .primary').click()
+  await page.waitForSelector('[data-mode="play"]')
+  await page.keyboard.press('p')
+ }
+ console.log('Started all raid modes')
  await page.locator('#warm').click()
- await page.locator('#content button').click()
+ await page.locator('#warmRand').click()
  for(let i=1;i<=5;i++){
   assert.match(await page.innerText('#status'),new RegExp(i+' / 5'))
   await page.locator('#prompt .primary').click()

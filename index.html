@@ -12,15 +12,21 @@
   <a class="brand" href="#/halka"><img src="./crest.svg" alt="">LUDRA</a>
   <span class="tag">Eğitim Arenası</span>
   <div class="spacer"></div>
-  <button id="warm">Isınma turu</button>
+  <button id="warm">Haftalık ısınma</button>
   <i class="sep"></i>
+  <button class="icon" id="rotBtn" aria-label="1-4 Rotasyon antrenmanı"></button>
+  <button class="icon" id="voiceBtn" aria-label="Sesli raid çağrısı"></button>
   <button class="icon" id="audio" aria-label="Sesi aç"></button>
   <button class="icon" id="settings" aria-label="Ayarlar"></button>
  </header>
  <div id="scrim"></div>
  <aside>
   <div class="summary"><div>Mekanikler <span id="count"></span></div><div class="progress"><div id="done"></div></div></div>
-  <a href="#/baskin" id="raid">Baskın Simülasyonu <small>60 sn</small></a>
+  <div class="raids">
+   <a href="#/baskin" id="raid">Baskın · Faz 1 <small>60 sn</small></a>
+   <a href="#/baskin-2" id="raid2">Baskın · Faz 2 <small>68 sn</small></a>
+   <a href="#/tam-baskin" id="fullraid">Tam Baskın · %100→0 <small>108 sn</small></a>
+  </div>
   <nav aria-label="Mekanikler"></nav>
  </aside>
  <main>
@@ -47,10 +53,12 @@
     <button class="icon" id="full" aria-label="Tam ekran"></button>
    </div>
    <div id="north" hidden><span>↑</span>Kuzey</div>
+   <div id="bossbar" hidden><div class="bosshead"><span>ETERNAL LUDRA</span><b id="bosshp">100%</b></div><div class="bosstrack"><div id="bossfill"></div><i class="notch" title="Faz 2 geçişi %50"></i></div></div>
    <div id="cast"><div><b id="cue"></b><span id="timer"></span></div><div class="progress"><div id="timebar"></div></div></div>
    <div id="pulse"></div>
    <div id="feedback" aria-live="polite"></div>
-   <div id="powers"><span id="health"></span><span id="chain"></span><span id="guard"></span></div>
+   <div id="powers"><span id="health"></span><span id="chain"></span><span id="guard"></span><span id="uptime"></span></div>
+   <div id="hotbar"></div>
    <div id="prompt" aria-live="polite"></div>
    <div id="touch"><div id="pad"><span></span></div><div id="actions"><button data-k="KeyQ">Blok</button><button id="dash" data-k="ShiftLeft">Kaç</button><button data-k="Space">Zıpla</button></div></div>
   </section>
