@@ -1,0 +1,314 @@
+import * as T from 'three'
+import {texture,floorMap,skyMap,ruins,part,batch} from './art'
+import {wyrm,knight} from './actors'
+import {astral,defenses} from './magic'
+import {clamp} from './sim'
+const tau=Math.PI*2
+const dark='#14112b',cyan='#6dfbff'
+function plane(tex,size,y){
+ const m=new T.Mesh(new T.PlaneGeometry(size,size),new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}))
+ m.rotation.x=-Math.PI/2;m.position.y=y
+ return m
+}
+function halo(ctx,x,z,r,c,f=1){
+ const gr=ctx.createRadialGradient(x,z,0,x,z,r)
+ gr.addColorStop(0,c);gr.addColorStop(1,c+'00')
+ ctx.globalAlpha=f;ctx.fillStyle=gr;ctx.fillRect(x-r,z-r,r*2,r*2);ctx.globalAlpha=1
+}
+function warnings(ctx,s,objects,clock,preview){
+ const c=ctx
+ c.clearRect(0,0,1024,1024);c.save();c.translate(512,512);c.scale(40,40)
+ const arc=(x,z,r)=>{c.beginPath();c.arc(x,z,Math.max(.01,r),0,tau)}
+ const stroke=(color,w=.06)=>{c.lineWidth=w;c.strokeStyle=color;c.stroke()}
+ const fill=(color,f)=>{c.globalAlpha=f;c.fillStyle=color;c.fill();c.globalAlpha=1}
+ c.beginPath()
+ if(s.square)c.rect(-12,-12,24,24)
+ else c.arc(0,0,12,0,tau)
+ c.clip()
+ halo(c,s.boss.x,s.boss.z,3.8,'#050210')
+ halo(c,s.p.x,s.p.z,.95,'#050412')
+ const list=[...s.hazards]
+ if(preview&&s.id==='halka')for(const r of [3.7,7.45])list.push({kind:'wave',x:0,z:-3,r:r+Math.sin(clock*1.2)*.21})
+ if(preview&&s.id==='firtina')list.push({kind:'wave',x:0,z:-10,r:9})
+ if(preview&&s.id==='kule-halka')list.push({kind:'wave',x:0,z:-10,r:11})
+ if(preview&&s.id==='bingo-2')list.push({kind:'wave',x:0,z:-10,r:8})
+ list.sort((a,b)=>(b.kind==='grid')-(a.kind==='grid'))
+ for(const o of list){
+  let {x,z,kind,r,c:color,f,a,w}=o
+  c.save()
+  switch(kind){
+   case 'wave':{
+    if(r<.05)break
+    let gr=c.createRadialGradient(x,z,Math.max(0,r-1.9),x,z,r+.64)
+    gr.addColorStop(0,'#ad38ff00');gr.addColorStop(.57,'#8e23ff80');gr.addColorStop(.76,'#f584ffef');gr.addColorStop(1,'#912cff00')
+    c.fillStyle=gr;c.fillRect(-13,-13,26,26)
+    arc(x,z,r);stroke('#f8aaff',.21);stroke('#fffaff',.105)
+    arc(x,z,r*.998-.21);stroke('#e4adff',.035)
+    c.beginPath()
+    for(let j=0;j<=240;j++){
+     const v=j*tau/240,k=r+.13*Math.sin(v*23+clock*6)+.086*Math.sin(v*57+clock*9)
+     c.lineTo(x+Math.cos(v)*k,z+Math.sin(v)*k)
+    }
+    stroke('#ffdcffaf',.039);objects(o);break
+   }
+   case 'disk':
+   case 'orb':
+   case 'ally':
+   case 'storm':
+    r=r||(kind==='ally'?.62:kind==='orb'?1.62:1.15)
+    color=color||'#db75ff'
+    arc(x,z,r);fill(color,f||.31);stroke(color,.09)
+    arc(x,z,r*.86);stroke('#ffffff99',.035)
+    if(kind!=='disk')objects(o)
+    if(o.assigned){
+     c.setLineDash([.21,.18]);arc(x,z,1.93);stroke('#fff',.08)
+    }
+    break
+   case 'donut':
+    arc(x,z,r);stroke(color,.1);c.rect(-13,-13,26,26);c.fillStyle=color+'70';c.fill('evenodd');break
+   case 'cone':
+    c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,34,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f);stroke(color)
+    break
+   case 'sweep':
+    c.scale(o.side,1);c.fillStyle=color+'60';c.fillRect(-13,-13,19.2,26);c.fillStyle=color+'a0';c.fillRect(-13,-13,o.k+13,26)
+    c.fillStyle='white';c.fillRect(o.k,-12,.1,24);break
+   case 'band':
+    if(s.id==='zikel')break
+    c.rotate(a);c.translate(0,o.k)
+    c.beginPath();c.rect(-21,-w,42,2*w);fill(color,.36);stroke(color,.13)
+    if(o.inv){c.rect(-22,-22,44,44);c.fillStyle='#af42ee7a';c.fill('evenodd')}
+    else {
+     c.beginPath()
+     for(let j=-23;j<24;j+=.72){c.moveTo(j,-w);c.lineTo(j+1,w)}
+     stroke(color+'99',.045)
+    }
+    break
+   case 'grid':
+    for(let i=-10;i<=10;i+=4)for(let j=-10;j<=10;j+=4){
+     let found=o.dest?.x===i&&o.dest.z===j
+     let used=o.tiles.some(q=>q.x===i&&q.z===j)
+     c.beginPath();c.rect(i-2,j-2,4,4)
+     fill(found?'#63ffe1':used?'#ed4058':'#966bef',found?.6:used?.46:.19)
+     stroke(found?'#efffff':'#f3bfff',found?.23:.055)
+     if(found)objects({kind:'safe',x:i,z:j,c:'#63ffe1'})
+    }
+    break
+   default:objects(o)
+  }
+  c.restore()
+ }
+ arc(s.p.x,s.p.z,.66);stroke(s.aura||cyan,.09)
+ if(s.block||s.aura){arc(s.p.x,s.p.z,1.08);stroke(s.aura||'#ffc676',.13)}
+ c.restore()
+}
+export function arena(canvas){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.1,320)
+ const bg=new T.Mesh(new T.CylinderGeometry(108,108,164,64,1,true),new T.MeshBasicMaterial({map:skyMap(),side:T.BackSide,fog:false}))
+ bg.renderOrder=-6;scene.add(bg)
+ scene.background=new T.Color(0x060f1e)
+ scene.fog=new T.FogExp2('#152d43',.013)
+ renderer.shadowMap.enabled=true
+ renderer.shadowMap.type=T.PCFShadowMap
+ const sun=new T.DirectionalLight('#ffebc7',2.55)
+ sun.castShadow=true
+ sun.shadow.mapSize.set(1536,1536)
+ Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:.1,far:68})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.bias=-.00025;sun.shadow.normalBias=.023;sun.shadow.radius=2.1
+ sun.position.set(-14,20,-12)
+ const back=new T.DirectionalLight('#afcaff',2.15)
+ back.position.set(8,7,10)
+ const temple=ruins()
+ // Clear scenery depth before drawing the play surface at any camera angle.
+ temple.renderOrder=-5
+ scene.add(new T.HemisphereLight('#dae8ff','#996244',1.01),sun,back,temple)
+ const clear=new T.Mesh(new T.PlaneGeometry(.1,.1),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}))
+ clear.renderOrder=-4;clear.frustumCulled=false;clear.onBeforeRender=()=>renderer.clearDepth()
+ scene.add(clear)
+ const ground=floorMap(),magic=astral(scene),defend=defenses(scene,magic.clock)
+ ground.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
+ const floors=[new T.CircleGeometry(12,128),new T.PlaneGeometry(24,24)].map((geo,i)=>{
+  const f=new T.Mesh(geo,new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.092,roughness:.48,metalness:.25}))
+  if(i){f.material.color.set('#324975');f.material.roughness=.53;f.material.bumpScale=.019}
+  f.receiveShadow=true;f.rotation.x=-Math.PI/2
+  scene.add(f)
+  const rim=i?new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:'#ffd2fc'})):new T.Mesh(new T.TorusGeometry(11.94,.068,8,144),new T.MeshBasicMaterial({color:'#ffe1b1'}))
+  f.add(rim)
+  const plinth=part(f,i?'box':'column',dark,0,0,-1.54,i?24:12,3,i?24:12)
+  plinth.rotation.x=Math.PI/2
+  return f
+ })
+ const fog=texture(128,128,c=>halo(c,64,64,64,'#ffffff'))
+ function glow(g,x,y,z,color,w,p=.8){
+  const m=new T.Sprite(new T.SpriteMaterial({map:fog,color,transparent:true,opacity:p,depthWrite:false,blending:T.AdditiveBlending}))
+  g.add(m);m.position.set(x,y,z);m.scale.set(w,w,1);return m
+ }
+ const dragon=wyrm(),boss=dragon.g,player=knight()
+ for(let s of [-1,1])glow(dragon.neck,s*.51,.22,1.17,'#df42ff',1.11,.88)
+ const flame=glow(dragon.neck,0,-.47,1.93,'#b534ff',2.8,.6)
+ glow(boss,0,2,0,'#a13dff',8,.32)
+ const light=new T.PointLight('#bd5cff',36,8)
+ light.position.set(0,1.9,3.75);boss.add(light)
+ const impact=new T.Mesh(new T.CylinderGeometry(1.12,1.92,13,48,1,true),magic.field.clone())
+ impact.material.uniforms.clock=magic.clock;impact.material.uniforms.tint.value.set('#ff9cfa')
+ impact.position.y=6.5;scene.add(impact)
+ const burstLight=new T.PointLight('#ff42f9',0,13);burstLight.position.y=2.6;scene.add(burstLight)
+ const beacon=part(player.g,'gem','!#83ffef',0,2.39,0,.079,.19,.079)
+ glow(player.g,0,1.36,0,'#1cecff',1.8,.29)
+ const radiance=new T.PointLight('#61faff',4,3)
+ radiance.position.set(.64,1.61,-.74);player.g.add(radiance)
+ scene.add(boss,player.g)
+ const motes=new T.BufferGeometry()
+ motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1700*3},()=>Math.random()*40-20),3))
+ const stars=new T.Points(motes,new T.PointsMaterial({size:.114,color:'#ffe2a3',transparent:true,opacity:.82,map:magic.mask,depthWrite:false}))
+ scene.add(stars)
+ const field=texture(1024,1024,()=>{});field.generateMipmaps=false;field.minFilter=T.LinearFilter
+ const overlay=plane(field,25.6,.026)
+ scene.add(overlay)
+ const pool={},used={}
+ const copies=new T.Group()
+ player.g.updateMatrixWorld()
+ player.g.traverse(m=>{
+  if(m.isMesh&&!m.isSprite&&m!==beacon){
+   const copy=m.clone();copy.applyMatrix4(m.parent.matrixWorld)
+   copies.add(copy)
+  }
+ })
+ batch(copies)
+ const waveGeo=new T.TorusGeometry(1,.006,6,150)
+ function create(kind){
+  const g=new T.Group()
+  if(kind==='wave'){
+   part(g,waveGeo,'!#ffdcff',0,.12,0,1).rotation.x=Math.PI/2
+   const geo=new T.BufferGeometry()
+   geo.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:250},(_,i)=>[Math.sin(i*2.4),Math.random()**3*.65,Math.cos(i*2.4)]).flat(),3))
+   g.add(new T.Points(geo,new T.PointsMaterial({size:.06,color:'#fce8ff'})))
+  }else if(kind==='storm'){
+   for(let j=0;j<2;j++){
+    const m=new T.Mesh(new T.CylinderGeometry(1.68-j*.37,.23+j*.17,4.35,37,16,true),magic.vortex)
+    m.position.y=2.15;m.rotation.z=j?.09:-.09;g.add(m)
+   }
+   glow(g,0,.35,0,'#c266ff',3,.7)
+  }else if(kind==='ally'){
+   const npc=copies.clone();npc.scale.setScalar(.84);npc.rotation.y=Math.PI;g.add(npc)
+   glow(g,0,1.21,0,'#ffffff',1.8,.51)
+  }else if(kind==='orb'||kind==='eye'){
+   const m=part(g,'ball','!#ffffff',0,0,0,.52)
+   m.material=m.material.clone()
+   glow(g,0,0,0,'#ffffff',3)
+   for(let i=0;i<3;i++)part(g,waveGeo,'!#ffffff',0,0,0,.63+i*.076).rotation.set(i*.73,i*.91,i*.3)
+   const mat=magic.field.clone();mat.uniforms.clock=magic.clock
+   const tube=new T.Mesh(new T.CylinderGeometry(1.58,1.58,1,48,1,true),mat)
+   g.userData.tube=tube;g.add(tube)
+   part(g,'gem','!#ffffff',0,.1,.48,.15,.27,.17)
+  }else if(kind==='safe'){
+   for(let x of [-2,2])for(let z of [-2,2])part(g,'column','!#81ffe5',x,1.5,z,.032,3,.032)
+   glow(g,0,1,0,'#5affdf',5)
+  }
+  scene.add(g);return g
+ }
+ let time=0
+ function objects(o){
+  const k=o.kind,i=used[k]||0
+  used[k]=i+1;pool[k]??=[]
+  const g=pool[k][i]??=create(k)
+  g.visible=true;g.position.set(o.x,0,o.z)
+  if(k==='wave')g.scale.set(o.r,1,o.r)
+  if(k==='ally'){
+   g.children[1].material.color.set(o.c)
+   if(!g.userData.tag){
+    const map=texture(96,96,(c,n)=>{
+     c.beginPath();c.arc(48,48,40,0,tau)
+     c.fillStyle='#031614de';c.fill();c.lineWidth=5;c.strokeStyle='#50d4bb';c.stroke()
+     c.fillStyle='white';c.font='bold 54px sans-serif';c.textAlign='center';c.fillText(i+1,48,66)
+    })
+    const tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,transparent:true}))
+    tag.position.y=2.28;tag.scale.setScalar(.62);g.add(tag);g.userData.tag=tag
+   }
+   g.userData.tag.visible=!!o.number
+  }
+  if(k==='orb'||k==='eye'){
+   g.position.y=k==='eye'?3:clamp(o.left*1.3,.2,5)
+   g.children[0].material.color.set(o.c||'#ff3b56')
+   g.children[1].material.color.set(o.c||'#ff3b56')
+   const tube=g.userData.tube
+   tube.visible=k==='orb';tube.position.y=-g.position.y/2;tube.scale.y=g.position.y
+   tube.material.uniforms.tint.value.set(o.c||'#ff3b56')
+   g.rotation.y=Math.sin(time*2)*.5
+   for(let j=2;j<5;j++)g.children[j].rotation.z=time+j*2
+  }
+  if(k==='storm')g.rotation.y=time*1.45
+ }
+ beacon.material=beacon.material.clone()
+ const view={follow:true,yaw:0,zoom:1,tilt:0}
+ let w=0,h=0,blend=0,tracking=new T.Vector3(),last=null
+ function draw(s,preview,dt){
+  time+=dt
+  if(canvas.clientWidth!==w||canvas.clientHeight!==h){
+   w=canvas.clientWidth;h=canvas.clientHeight
+   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
+   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+  }
+  const close=preview&&s.id!=='ekip'&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
+  const tactical=s.board||s.id==='zikel'||s.id==='koruma'||s.id==='ekip'
+  const follow=!tactical&&!preview&&view.follow
+  const factor=Math.max(1,(close?1.18:s.square?1.23:1.14)/camera.aspect)*view.zoom
+  const targetZoom=preview&&close?1:follow?(s.square?.53:.74):0
+  const aim=follow?(s.square?.65:.81):0
+  const focus=new T.Vector3(s.p.x*aim,.52,s.p.z*aim)
+  if(last!==s){blend=targetZoom;tracking.copy(focus);last=s}
+  blend=T.MathUtils.damp(blend,targetZoom,4.6,dt)
+  tracking.lerp(focus,1-Math.exp(-dt*8))
+  let distance=T.MathUtils.lerp(s.square?33:30,18.9,blend)*factor
+  let pitch=clamp(T.MathUtils.lerp(s.square?.95:.83,.49,blend)+view.tilt,.24,1.48)
+  let target=tracking.clone()
+  target.z+=close?1.42:follow?-1.4:0
+  target.y+=close?.27:0
+  if(follow&&!s.square)distance-=4.4*blend
+  camera.position.set(Math.sin(view.yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(view.yaw)*Math.cos(pitch)*distance).add(target)
+  camera.lookAt(target)
+  magic.update(s,time,camera);defend(s)
+  floors[0].visible=!s.square;floors[1].visible=s.square
+  player.g.position.set(s.p.x,s.level,s.p.z)
+  const turn=s.facing-player.g.rotation.y
+  player.g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(preview?1:1-Math.exp(-22*dt))
+  player.animate(time,s)
+  beacon.renderOrder=10;beacon.material.depthTest=false;beacon.material.transparent=true
+  beacon.rotation.y=time*2
+  beacon.material.color.set(s.aura||cyan)
+  boss.visible=!s.board&&s.id!=='zikel'
+  boss.scale.setScalar(s.square?.82:1)
+  // Keep the player visible when a large wing passes in front of the camera.
+  const nearest=new T.Line3(camera.position,player.g.position).closestPointToPoint(
+    new T.Vector3(s.boss.x,2.3,s.boss.z),true,new T.Vector3())
+  const occludes=nearest.y<5.2&&Math.hypot(nearest.x-s.boss.x,nearest.z-s.boss.z)<2.8&&nearest.distanceTo(player.g.position)>.45
+  boss.traverse(m=>{
+   if(!m.isMesh)return
+   if(!m.userData.fade){
+    m.material=m.material.clone()
+    m.userData.fade=true
+   }
+   const faded=occludes&&!preview
+   if(m.material.transparent!==faded){
+    m.material.transparent=faded;m.material.opacity=faded?.32:1
+    m.material.depthWrite=!faded;m.material.needsUpdate=true
+   }
+  })
+  const raid=s.id==='ekip',nova=s.id==='patlama'
+  const t=s.t-(raid?9.4:0)
+  const flight=raid||nova?clamp(t*1.7,0,1)*clamp(((raid?3.55:3.9)-t)*1.6,0,1):0
+  boss.position.set(s.boss.x,.01+flight*8,s.boss.z-3*flight)
+  impact.visible=(raid||nova)&&t>=(raid?2.05:2.8)&&t<(raid?2.95:3.2)
+  burstLight.intensity=impact.visible?196:0
+  boss.rotation.y=(s.id==='goz'||(raid&&s.t>=4&&s.t<8.1))?s.eye:s.id==='acilis'?Math.PI:s.id==='nefes'?-s.side*.65:0
+  dragon.animate(time,s)
+  dragon.neck.rotation.x-=flight*.23
+  flame.material.opacity=.49+.19*Math.sin(time*3.3)
+  stars.rotation.y=time*.012;stars.position.y=Math.sin(time*.34)*1.5
+  for(let k in pool){used[k]=0;for(let m of pool[k])m.visible=false}
+  warnings(field.image.getContext('2d'),s,objects,time,preview);field.needsUpdate=true
+  renderer.render(scene,camera)
+ }
+ return {draw,view,reset(){Object.assign(view,{yaw:0,zoom:1,tilt:0})}}
+}

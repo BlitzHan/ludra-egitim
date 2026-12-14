@@ -1,0 +1,6 @@
+node_modules/
+.work/
+dist/
+.DS_Store
+Ludra.html
+Ludra-Egitim.zip
