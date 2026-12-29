@@ -47,3 +47,28 @@ test('The dragon does not push the player away: you can run in under it and out 
  for(let i=0;i<120;i++){s.step(1/120,{x:0,z:-1});closest=Math.min(closest,Math.hypot(s.p.x-b.x,s.p.z-b.z))}
  assert.ok(closest<.1);assert.ok(s.p.z<b.z-2)
 })
+test('The feet of the dragon are safe from claws and tail, the floor in front and behind is not',()=>{
+ const feet=[[3.4,2.6],[4.5,2.6],[1.9,2.4],[2.7,-2.4],[3.9,-2.4],[0,0]],hurt=(x,z)=>{
+  const s=create(lessons.find(l=>l.id==='pence'),false,Math.random,null,'normal')
+  while(!s.done){
+   const a=s.turn||0
+   s.p.x=x*Math.cos(a)+z*Math.sin(a);s.p.z=z*Math.cos(a)-x*Math.sin(a);s.step(1/120)
+  }
+  return s.reason
+ }
+ for(const [x,z] of feet)for(const m of [1,-1])assert.equal(hurt(x*m,z),'',x*m+' '+z)
+ assert.match(hurt(0,6),/Pençe/);assert.match(hurt(3.4,6),/Pençe/);assert.match(hurt(0,-6),/Kuyruk/)
+})
+test('The floor lights up under the dragon before every ring',()=>{
+ for(const id of ['halka','firtina','renk','kule-halka','cokus']){
+  const s=create(lessons.find(l=>l.id===id),false,Math.random,null,'normal');let lit=0,rings=0,last=99
+  while(!s.done){
+   s.step(1/120,solve(s))
+   const ring=Math.min(99,...s.hazards.filter(o=>o.kind==='wave').map(o=>o.r))
+   if(s.hazards.some(o=>o.kind==='pulse'))lit++
+   if(ring<last-1){rings++;assert.ok(lit>90,id+' '+rings+' '+lit);lit=0}
+   last=ring
+  }
+  assert.equal(s.reason,'',id);assert.ok(rings>0,id)
+ }
+})

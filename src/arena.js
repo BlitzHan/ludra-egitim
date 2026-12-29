@@ -3,7 +3,7 @@ import {texture,floorMap,ruins,part,batch} from './art'
 import {wyrm,knight} from './actors'
 import {astral,defenses} from './magic'
 import {dusk,lens,seeThrough,aim as cutToward,sunDirection} from './look'
-import {clamp,orbHeight} from './sim'
+import {clamp,orbHeight,pulse as ringPulse} from './sim'
 const tau=Math.PI*2
 const dark='#14112b',cyan='#6dfbff'
 function plane(tex,size,y){
@@ -49,6 +49,14 @@ function warnings(ctx,s,objects,clock,preview){
      c.lineTo(x+Math.cos(v)*k,z+Math.sin(v)*k)
     }
     stroke('#ffdcffaf',.039);objects(o);break
+   }
+   case 'pulse':{
+    // Gathers under the dragon and reaches its feet at the moment the ring starts.
+    const g=c.createRadialGradient(x,z,0,x,z,r+.01)
+    g.addColorStop(0,'#c44dff00');g.addColorStop(.6,'#c44dff40');g.addColorStop(1,'#f0a2ffd0')
+    arc(x,z,r);c.globalAlpha=.25+.7*o.u;c.fillStyle=g;c.fill();c.globalAlpha=1
+    arc(x,z,r);stroke('#ffdcff',.05+.08*o.u);c.setLineDash([.3,.24]);arc(x,z,ringPulse.reach);stroke('#f3a8ffb0',.07);c.setLineDash([])
+    break
    }
    case 'disk':
    case 'orb':

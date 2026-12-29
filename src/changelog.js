@@ -9,6 +9,8 @@ export const PATCH_NOTES=[
   items:[
    'Kamera artık karakterin arkasında başlar ve fareyle döner. Kuş bakışı ve takip kameraları Ayarlar’da duruyor.',
    'Ludra gerçek boyuna yaklaştı. Seni itmez; altından ve bacaklarının arasından geçebilirsin.',
+   'Ludra’nın ayaklarına değmek can götürmez. Pençe ayakların önünü, kuyruk gerisini vurur.',
+   'Halka çıkmadan önce Ludra’nın altı parlar, dibindeyken de zıplamaya vaktin olur.',
    'Ejderha görüşünü kapatınca önü kendiliğinden açılır.',
    'Gökyüzü, bulutlar, gölgeler ve ışık yenilendi. Tehlikeli alanlar yerden sis gibi yükselir.',
    'Fareyi kullanmazsan kamera Ludra’yı kendiliğinden görüşüne alır.',

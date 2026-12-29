@@ -8,18 +8,22 @@ const bearing=(p,o)=>Math.atan2(p.x-o.x,p.z-o.z)
 // Repeatable noise keeps a layout identical when the session is copied or replayed.
 const roll=(seed,n)=>{const v=Math.sin(seed*12.9898+n*78.233)*43758.5453;return v-Math.floor(v)}
 
-export function claw(s,{cone,cue,hit}){
+// The claws sweep the floor in front of the front feet and the tail the floor behind the back feet.
+// The feet themselves and the belly stay free, so what you see around the big dragon is what hits.
+export const stance={front:3.4,back:3.8}
+export function claw(s,{put,cue,hit}){
  const {t,p,boss:b,side}=s
  b.x=b.z=0
  const every=2.5,strike=1.95,reach=8.7
  const i=Math.min(3,Math.floor(t/every)),u=t-i*every,base=i*every
  const tail=i%2===1,a=i<2?0:side*pi/2,aim=tail?a+pi:a,w=tail?2.1:2.75
  s.turn=a
+ const out=tail?stance.back:stance.front,from=point(b.x+Math.sin(aim)*out,b.z+Math.cos(aim)*out),far=reach-out
  s.windup=tail?0:unit(u/strike)*unit((strike+.2-u)*6)
- if(u<strike+.24)cone(aim,w,u<strike?.2:.85,tail?'#e087ff':'#ff8a4d',reach)
+ if(u<strike+.24)put('cone',from,{a:aim,w,f:u<strike?.2:.85,c:tail?'#e087ff':'#ff8a4d',r:far})
  cue(tail?'Kuyruk arkayı süpürüyor • yanında kal':'Pençe önü tarıyor • yanına geç',base+(u<strike?strike:every))
- if(u>=strike&&u<strike+.2&&distance(p,b)<=reach&&Math.cos(bearing(p,b)-aim)>=Math.cos(w/2)){
-  hit(tail?'Kuyruk arkasını süpürdü. Pençeden sonra arkasına geçme, yan tarafında kal.':'Pençe önündeki geniş yayı taradı. Ejderhanın yanına geç.',true)
+ if(u>=strike&&u<strike+.2&&distance(p,from)<=far&&Math.cos(bearing(p,from)-aim)>=Math.cos(w/2)){
+  hit(tail?'Kuyruk arka ayakların gerisini süpürdü. Pençeden sonra arkasına geçme, yanında kal.':'Pençe ayaklarının önünü taradı. Ön ayağın hizasına ya da arkasına geç.',true)
  }
 }
 

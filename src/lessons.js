@@ -2,7 +2,7 @@
 // Timers are local practice values.
 export const lessons = [
  ['halka',1,'Çift halka',17,6.2,'Her mor halka ayağına yaklaşırken bir kez zıpla.','Yerde kal ve halkanın sana yaklaşmasını bekle. Her dalga için bir kez Boşluk tuşuna bas. Blok ve kaçış halkayı durdurmaz.'],
- ['pence',1,'Pençe ve kuyruk',0,10,'Ejderhanın önünde ve arkasında durma. Yan tarafında kal.','Pençe önündeki geniş yayı, kuyruk arkasını süpürür. İkisinin arasındaki güvenli yer yan tarafıdır. Ejderha dönünce sen de onunla dön.'],
+ ['pence',1,'Pençe ve kuyruk',0,10,'Ayaklarının önünde ve gerisinde durma. Yanında kal.','Pençe ön ayakların önünü, kuyruk arka ayakların gerisini süpürür. Yan tarafı ve ayaklarının dibi güvenlidir. Ejderha dönünce sen de onunla dön.'],
  ['sacilan',1,'Saçılan daireler',0,9.3,'Daireler yere çizilince aralarındaki boşluğa geç.','Ejderha zıplar ve bütün daireler aynı anda iner. Birinin merkezi hep senin altındadır. En yakın boşluğu seç, uzağa koşma.'],
  ['kule',1,'Küre yakalama',27,9,'Boş kuleye gir. Küre yaklaşınca Space ile havada yakala. Sonra diğer kuleye koş.','Mavi küreye zıplayıp dokunduğun an kuleden ayrılabilirsin. Yerde beklersen küre indiğinde alırsın. Kırmızı için temas anında Q ile blokla.'],
  ['daralma',1,'Arena daralması',41,9.8,'Kesikli çemberin içine gir. İnişten kaç, hortumlar geçince boş küreyi al.','Mor sınır içeri ilerlerken turuncu iniş alanının dışında kal. Ejderha tekrar havalanınca iki okun arasına yerleş. Hortumlar kürenin önünden geçtikten sonra beyaz işaretli kuleye git.'],

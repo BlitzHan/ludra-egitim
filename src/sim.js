@@ -13,6 +13,7 @@ const tile=p=>point(clamp(Math.floor(p.x/4),-3,2)*4+2,clamp(Math.floor(p.z/4),-3
 const blue='#49caff',red='#ff5366',mint='#63ffe5',danger='#ff627a',purple='#e087ff'
 const TAU=Math.PI*2
 
+export const pulse={time:.9,reach:6}
 export class Session {
  constructor(lesson,tank=false,rng=Math.random,mode='normal'){
   this.lesson=lesson
@@ -140,6 +141,9 @@ export class Session {
   const cue=(msg,until)=>{this.msg=msg;this.until=until}
   const waves=(times,speed=8.5,origin=b)=>{
    for(const start of times){
+    // The floor lights up under the dragon first. Next to its feet the ring itself comes too fast to see.
+    const charge=1-(start-t)/pulse.time
+    if(charge>0&&charge<1&&id!=='el')put('pulse',origin,{r:pulse.reach*charge,u:charge})
     const r=(t-start)*speed
     if(r<0||r>27)continue
     put('wave',origin,{r})
@@ -289,7 +293,7 @@ export class Session {
    case 'nefes':return breath(this,{put,disk,cue,hit})
    case 'koni':return frontal(this,{cone,cue,hit})
    case 'genis':return slam(this,{disk,cue,hit})
-   case 'pence':return claw(this,{cone,cue,hit})
+   case 'pence':return claw(this,{put,cue,hit})
    case 'sacilan':return scatter(this,{put,disk,cue,hit})
    case 'hac':return crosses(this,{put,cue,hit})
    case 'cokus':return collapse(this,{put,disk,cue,waves,hit})
