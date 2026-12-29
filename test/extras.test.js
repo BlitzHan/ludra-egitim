@@ -1,0 +1,42 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {createRotation} from '../src/rotation.js'
+import {fightScore,cleanName,boardOf} from '../src/board.js'
+import {callFor} from '../src/voice.js'
+import {CURRENT_VERSION,PATCH_NOTES} from '../src/changelog.js'
+import {create} from '../src/raid.js'
+import {solve} from '../src/bot.js'
+import {lessons} from '../src/lessons.js'
+import {modes} from '../src/modes.js'
+
+test('Rotation trainer enforces the shared cooldown and tracks uptime',()=>{
+ const rot=createRotation()
+ assert.equal(rot.recommended(0),3)
+ assert.equal(rot.cast(3,0).best,true)
+ assert.equal(rot.cast(2,.5),null)
+ assert.equal(rot.cast(2,1).best,true)
+ const snap=rot.snapshot(1.5)
+ assert.equal(snap.casts,2);assert.ok(snap.uptime>0&&snap.uptime<=100);assert.ok(snap.skills[3].cdLeft>7)
+})
+test('Score rewards progress, kill, spare revives and clean play, and never leaves 0 to 10000',()=>{
+ const run=v=>fightScore({bossHp:0,cleared:true,revives:2,hits:0,bestStreak:60,avgJumpMs:40,rotationUptime:90,...v})
+ assert.equal(run({avgJumpMs:0,rotationUptime:100}),10000)
+ for(const worse of [{hits:3},{revives:1},{bestStreak:10},{avgJumpMs:150},{rotationUptime:null}])assert.ok(run(worse)<run({}),JSON.stringify(worse))
+ assert.ok(run({cleared:false,bossHp:40,revives:0,hits:6})<run({hits:9,revives:0}))
+ assert.equal(run({cleared:false,bossHp:100,revives:0,bestStreak:0}),0)
+ assert.ok(Number.isInteger(run({revives:Infinity})))
+ assert.equal(cleanName('  Blitz   Han  '),'Blitz Han')
+ assert.equal(new Set(Object.keys(modes).map(boardOf)).size,3)
+})
+test('The voice has a call in every drill and jumps are measured in milliseconds',()=>{
+ for(const mode in modes)for(const l of lessons){
+  const s=create(l,false,Math.random,null,mode),calls=new Set()
+  while(!s.done){s.step(1/60,solve(s));calls.add(callFor(s.msg))}
+  calls.delete('')
+  if(l.id!=='firtina')assert.ok(calls.size,mode+' '+l.id)
+  if(l.id==='halka')assert.equal(s.jumpMs.length,2)
+ }
+ assert.equal(callFor('1/4 · Güney • şeridin dışında kal'),'Zikel güney!')
+ assert.equal(callFor('Sıradaki: Bingo I'),'Bingo I geliyor!')
+})
+test('The newest patch note belongs to the current version',()=>assert.equal(PATCH_NOTES[0].version,CURRENT_VERSION))

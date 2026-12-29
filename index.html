@@ -9,11 +9,15 @@
 <body>
  <header>
   <button id="menu" class="icon" aria-label="Mekanikleri aç"></button>
-  <a class="brand" href="#/halka"><img src="./crest.svg" alt="">LUDRA</a>
+  <a class="brand" href="#/baskin"><img src="./crest.svg" alt="">LUDRA</a>
   <span class="tag">Eğitim Arenası</span>
+  <button id="patchBtn" aria-label="Yama notları"></button>
   <div class="spacer"></div>
   <button id="warm">Isınma turu</button>
+  <button id="boardBtn">Skor tablosu</button>
   <i class="sep"></i>
+  <button class="icon" id="rotBtn"></button>
+  <button class="icon" id="voiceBtn"></button>
   <button class="icon" id="audio" aria-label="Sesi aç"></button>
   <button class="icon" id="settings" aria-label="Ayarlar"></button>
  </header>
@@ -49,7 +53,8 @@
    <div id="demo" hidden><span></span><button class="primary">Ben oynayayım <kbd>↵</kbd></button></div>
    <div id="pulse"></div>
    <div id="feedback" aria-live="polite"></div>
-   <div id="powers"><span id="health" hidden><i><b></b></i><em></em></span><span id="chain"></span><span id="guard"></span></div>
+   <div id="powers"><span id="health" hidden><i><b></b></i><em></em></span><span id="chain"></span><span id="guard"></span><span id="uptime"></span></div>
+   <div id="hotbar"></div>
    <div id="prompt" aria-live="polite"></div>
    <div id="touch"><div id="pad"><span></span></div><div id="actions"><button data-k="KeyQ">Blok</button><button id="dash" data-k="ShiftLeft">Kaç</button><button data-k="Space">Zıpla</button></div></div>
   </section>

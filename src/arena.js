@@ -21,6 +21,7 @@ function warnings(ctx,s,objects,clock,preview){
  const arc=(x,z,r)=>{c.beginPath();c.arc(x,z,Math.max(.01,r),0,tau)}
  const stroke=(color,w=.06)=>{c.lineWidth=w;c.strokeStyle=color;c.stroke()}
  const fill=(color,f)=>{c.globalAlpha=f;c.fillStyle=color;c.fill();c.globalAlpha=1}
+ const text=(v,x,z,size,color)=>{c.font='700 '+size+'px Inter, Arial, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(v,x,z)}
  c.beginPath();c.rect(-12,-12,24,24);c.clip()
  halo(c,s.boss.x,s.boss.z,3.8,'#050210')
  halo(c,s.p.x,s.p.z,.95,'#050412')
@@ -58,6 +59,9 @@ function warnings(ctx,s,objects,clock,preview){
     if(kind==='orb'&&o.assigned){
      c.beginPath();c.arc(x,z,r+.31,-Math.PI/2,-Math.PI/2+tau*clamp(1-o.left/4,0,1))
      stroke('#fff',.14)
+     // Closes in on the centre while the orb comes down; yellow means it can be caught in the air.
+     const drop=clamp((orbHeight(o.left)-.2)/5.4,0,1)
+     arc(x,z,r*drop);stroke(drop<.36?'#ffe88c':'#ffffffb0',drop<.36?.12:.06)
     }
     arc(x,z,r*.86);stroke('#ffffff99',.035)
     if(kind!=='disk')objects(o)
@@ -235,11 +239,15 @@ function warnings(ctx,s,objects,clock,preview){
      stroke(found?'#efffff':'#f3bfff',found?.23:.055)
      if(found)objects({kind:'safe',x:i,z:j,c:'#63ffe1'})
     }
+    for(const [i,mx,mz] of [[1,-6,-6],[2,6,-6],[3,-6,6],[4,6,6]]){
+     arc(mx,mz,.78);fill('#0c081a',.55);stroke('#ffe6a6',.07);text(i,mx,mz+.05,1.05,'#ffe8ad')
+    }
     break
    default:objects(o)
   }
   c.restore()
  }
+ if(s.id==='zikel')for(const [v,x,z] of [['KUZEY',0,-11.2],['GÜNEY',0,11.2],['BATI',-10.4,0],['DOĞU',10.4,0]])text(v,x,z,.82,'#ebdcffc8')
  // Direction help while playing, and the closest safe spot after a hit.
  const way=s.escape||s.guide?.to
  if(way){

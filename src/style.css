@@ -279,3 +279,67 @@ dialog h3{margin:18px 0 0;font-size:15px}
 @media(pointer:coarse),(max-width:650px){#game.fight #powers{bottom:23%}#game.fight #demo{bottom:3%}}
 /* While the solution plays the thumb controls do nothing, so they make room for its button. */
 #game:has(#demo:not([hidden])) #touch{display:none}
+
+/* Header tools, action bar, scoreboard and patch notes */
+#boardBtn{height:37px;padding:0 14px;border-radius:8px;color:#ffe2a8;background:#d59f3b16;border:1px solid #e0ad5248}
+#boardBtn:hover{background:#e0ad5230}
+#patchBtn{position:relative;height:28px;padding:0 10px;gap:6px;border-radius:8px;font-size:12px;color:#cfc4e8;background:#ffffff08;border:1px solid #ffffff1c}
+#patchBtn.fresh:after{content:'';position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#68f7db}
+.icon.on{color:#e2ceff;background:#a075ff33;border:1px solid #c29dff66}
+#hotbar{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;pointer-events:none}
+#hotbar hr{width:1px;height:28px;margin:0 3px;border:0;background:#ffffff3d}
+.slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:50px;height:42px;border-radius:7px;background:#0d091ae0;border:1px solid #ffffff33;overflow:hidden}
+.slot b{font-size:12px;line-height:1}
+.slot span{font-size:10.5px;line-height:1.1;color:#c9c1dc}
+.slot i{position:absolute;inset:0;display:grid;place-items:center;background:#070511d9;color:#ffdf9e;font:700 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.slot i:empty{display:none}
+.slot.rec{border-color:#ffd77a;background:#3a2c12e6}
+.slot.hot{border-color:#8dffd9;background:#1a3b38e6}
+/* Three keys sit in the corner. With the rotation the bar moves under the player. */
+#hotbar[data-slots="3"]{left:14px;transform:none}
+#game:has(#hotbar[data-slots="7"]:not([hidden])) #powers{bottom:62px}
+#uptime{color:#ffe09c}
+#prompt .measured{margin-top:-12px;font-size:13px;color:#c9c1dc}
+.submit-box{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 auto 14px;pointer-events:auto}
+.submit-box input{width:170px;height:38px;padding:0 12px;border-radius:8px;border:1px solid #ffffff3d;background:#141022;color:#fff;font:500 13px Inter,sans-serif}
+.submit-box input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.submit-box button{height:38px;padding:0 16px;border-radius:8px}
+.submit-box button:disabled{opacity:.6;cursor:default}
+.submit-box small{flex-basis:100%;margin:0;text-align:center;font-size:12.5px;color:#9ef5dc}
+.submit-box small:only-child{color:#c6bfd7}
+.submit-box small:empty{display:none}
+.submit-box small.bad{color:#ffb3a5}
+.score-pill{padding:8px 13px;border-radius:8px;background:#123b36;color:#a9ffe8;font-weight:700;font-size:14px}
+dialog.wide{width:min(780px,95vw)}
+.board-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 10px}
+.board-tabs i{width:10px}
+#content .board-tabs button{height:34px;padding:0 13px;border-radius:7px;font-size:13px;background:#ffffff0a;border:1px solid #ffffff1c;color:#cbc5da}
+#content .board-tabs button[aria-pressed=true]{background:#7647cf;border-color:#c5a4ff;color:#fff}
+.board-wrap{min-height:120px;max-height:52vh;overflow:auto;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#110e1a}
+.board-wrap table{margin:0;font-variant-numeric:tabular-nums}
+.board-wrap thead th{position:sticky;top:0;background:#110e1a;color:#b5abc9;font-size:12px}
+.board-wrap :is(th,td):nth-child(2){text-align:left}
+.board-wrap td b{color:#8efae0}.board-wrap td span{color:#78f5d4}
+.board-wrap em{margin-left:6px;padding:1px 6px;border-radius:5px;background:#ff5c7230;color:#ffb3bd;font-size:11px;font-style:normal}
+.board-wrap p{margin:26px 0 14px;text-align:center}
+.board-wrap button{display:flex;margin:0 auto 22px!important}
+.patch-list{display:grid;gap:12px;max-height:62vh;overflow:auto;padding-right:4px}
+.patch-card{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#120f1c}
+.patch-card.latest{border-color:#a678ff70}
+.patch-head{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:9px;font-size:14px}
+.patch-ver{padding:2px 8px;border-radius:6px;background:#a075ff2e;color:#e3d2ff;font-size:12px;font-weight:700}
+.patch-date{margin-left:auto;font-size:12px;color:#a59db8}
+.patch-card ul{margin:0;padding-left:18px;display:grid;gap:5px;color:#c9c2db;font-size:13px;line-height:1.5}
+.picks.column{flex-direction:column}
+#content .picks.column button{flex:none;margin:0}
+@media(max-width:1180px){#boardBtn,#warm{padding:0 11px}.tag{display:none}}
+@media(pointer:coarse),(max-width:650px){
+ #hotbar,#rotBtn{display:none!important}
+ #game:has(#hotbar) #powers{bottom:23%}
+ .board-wrap :is(th,td):nth-child(n+6){display:none}
+}
+@media(max-width:650px){
+ #patchBtn{height:26px;padding:0 7px;font-size:11px}#patchBtn svg{display:none}
+ #warm,#boardBtn{width:36px;height:36px;padding:0;margin:0;font-size:0;gap:0}
+ #warm{color:#d8c4ff}
+}

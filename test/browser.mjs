@@ -3,7 +3,7 @@ import {strict as assert} from 'node:assert'
 import {lessons} from '../src/lessons.js'
 
 const url=process.argv[2]||new URL('../Ludra.html',import.meta.url).href
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
+const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),args:['--enable-unsafe-swiftshader']})
 const errors=[]
 async function launch(mobile=false){
  const page=await browser.newPage(mobile?{viewport:{width:390,height:844},hasTouch:true,isMobile:true}:{viewport:{width:1366,height:768}})
@@ -17,6 +17,9 @@ async function launch(mobile=false){
 try{
  const page=await launch()
  assert.equal(await page.locator('nav a').count(),lessons.length)
+ assert.equal(await page.locator('h1').textContent(),'Tam Dövüş')
+ await page.locator('nav a[href="#/halka"]').click()
+ await page.locator('h1',{hasText:'Çift halka'}).waitFor()
  await page.selectOption('#speed','.75')
  await page.keyboard.press('Enter')
  async function remaining(page,seconds){
@@ -47,7 +50,7 @@ try{
  }
  console.log('Started all lessons')
  await page.locator('#warm').click()
- await page.locator('#content button').click()
+ await page.locator('#warmRand').click()
  for(let i=1;i<=5;i++){
   assert.match(await page.innerText('#status'),new RegExp(i+' / 5'))
   await page.locator('#prompt .primary').click()

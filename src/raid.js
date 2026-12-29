@@ -84,7 +84,7 @@ export class Fight{
   this.stages=course(mode)
   this.stage=Math.max(0,this.stages.findIndex(s=>s.id===this.plan.from));this.index=-1
   this.clock=0;this.spent=0;this.hp=100;this.revives=this.rules.revives;this.deaths=0
-  this.hits=[];this.log=[];this.misses=[];this.streak=this.best=0
+  this.hits=[];this.log=[];this.misses=[];this.jumpMs=[];this.streak=this.best=0
   this.lastHit=-10;this.shield=-1;this.wakes=-1;this.wild=[];this.reason='';this.done=false
   this.p={x:0,z:6}
   this.banner={text:this.stages[this.stage].name,until:2.4}

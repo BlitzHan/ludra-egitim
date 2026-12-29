@@ -24,7 +24,7 @@ export class Session {
   this.life=1
   this.streak=this.best=0
   this.lastHit=-10
-  this.immune=-1;this.misses=[];this.failKey=null
+  this.immune=-1;this.misses=[];this.failKey=null;this.jumpMs=[]
   this.queuedJump=this.queuedDash=-10
   this.blockStart=-10;this.blockReady=0
   this.board=this.id.startsWith('bingo')
@@ -151,7 +151,8 @@ export class Session {
      this.resolve(key,age<.3?'Geç zıpladın. Halkaya biraz daha erken gir.':age<1.24?'Erken zıpladın. Halka geçmeden yere indin.':'Halka sana yerdeyken ulaştı. Biraz yaklaşınca zıpla.')
     }else if(gap<=-.42){
      const ms=Math.round(1000*(t-this.jump-.395-.42/speed))
-     this.resolve(key,'',Math.abs(ms)<=95?'Kusursuz atlayış':'Halka geçildi')
+     ;(this.owner||this).jumpMs.push(ms)
+     this.resolve(key,'',(Math.abs(ms)<=95?'Kusursuz atlayış':'Halka geçildi')+' ('+(ms>0?'+':'')+ms+' ms)')
     }
    }
   }

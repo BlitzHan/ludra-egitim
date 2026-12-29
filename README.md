@@ -43,6 +43,22 @@ Yanında dokuz ekip arkadaşı vardır. Saldırıların sırası, ejderhanın he
 - Dövüş sonunda hangi mekaniğin kaç kez vurduğu listelenir. Takıldığın mekanikleri oradan tek tek çalışabilirsin.
 - R aynı düzeni yeniden başlatır.
 
+### Skor tablosu
+
+Baştan ve en az 1× hızda oynanan dövüş sonunda puan çıkar. Adını yazıp gönderirsen her modun kendi listesine girer. En çok 10.000 puan alınır:
+
+| Ne | En çok |
+|---|---|
+| Ludra’nın indirdiğin canı | 4000 |
+| Bitirmek | 2000 |
+| Az vurulmak | 1500 |
+| Kalan iki diriltme | 1000 |
+| Vurulmadan geçilen mekanik serisi | 1000 |
+| 1–4 rotasyon | 300 |
+| Zıplama zamanlaması | 200 |
+
+Kayıtlar Supabase’deki `ludra_scores` tablosunda durur (`src/board.js`). v2.2’nin kısa baskınlarına ait eski skorlar aynı pencerenin **v2.2** sekmesindedir. Sunucuya ulaşılamazsa oyun çalışmaya devam eder, yalnızca skor gönderilemez.
+
 ## 23 mekanik ve faz provası
 
 Dersler dövüşteki sırayla dizilidir. Bazı örnekler:
@@ -59,13 +75,16 @@ Dersler dövüşteki sırayla dizilidir. Bazı örnekler:
 - **Önce göster (G)** doğru çözümü oynatır ve basılan tuşları alt satırda yakar. Enter ile kontrolü alırsın.
 - **Vurulunca** sahne donar, neden vurulduğun yazar ve mavi nokta en yakın güvenli yeri gösterir. Boşluk kaldığın yerden, Enter baştan başlatır. Kaldığın yerden biten tur başarı sayılmaz.
 - **Faz provası** bir fazın ya da iki fazın bütün mekaniklerini sırayla getirir. Vurulsan da durmaz. Sonunda nerede vurulduğunu listeler ve yalnız takıldıklarını tekrar oynatır.
-- **Isınma turu** beş mekanik seçer. Başarı oranı düşük olanlar öne gelir.
+- **Isınma turu** beş mekanik seçer. Ya en çok takıldıkların gelir ve sonunda Tam Dövüş’e geçersin ya da rastgele beş mekanik çalışırsın.
+- **Sesli çağrı** ne yapacağını Türkçe söyler. Tarayıcının Türkçe sesini kullanır.
+- **1–4 rotasyon** mekaniklerden kaçarken 1, 2, 3 ve 4 ile yetenek bastırır. Yetenekler ve bekleme süreleri uydurmadır, Ludra’nın canını etkilemez.
+- **Zıplama sapması** halkayı en iyi andan kaç milisaniye önce ya da sonra atladığını gösterir.
 - **Kamera** ayarı kuş bakışı, takip ve oyundaki gibi (arkadan, fareyle dönen) seçeneklerini sunar.
 - **Yardım** ayarı yön oku, yazı ve ezberden seçeneklerini sunar. Normal ve Hard Tam Dövüş’te yazı seçiliyken yalnızca saldırının adı ve süresi görünür, çünkü oyunda da ne yapacağın yazmaz. Yön oku seçersen yazılar geri gelir.
 
 ## Başlangıç
 
-Hazır paketteki **Ludra.html** dosyasını güncel Chrome veya Edge ile aç. İnternet yalnızca video bağlantıları için gerekli. WebGL 2 ve donanım hızlandırma açık olmalı. Sol menüden bir mekanik seç. Hızı 0,5× ile 1,25× arasında değiştirebilirsin. Tank rolü, kamera ve yardım ayarların içindedir.
+Hazır paketteki **Ludra.html** dosyasını güncel Chrome veya Edge ile aç. İnternet yalnızca video bağlantıları ve skor tablosu için gerekli. WebGL 2 ve donanım hızlandırma açık olmalı. Sol menüden bir mekanik seç. Hızı 0,5× ile 1,25× arasında değiştirebilirsin. Tank rolü, kamera ve yardım ayarların içindedir.
 
 | İşlem | Kontrol |
 |---|---|
@@ -79,6 +98,7 @@ Hazır paketteki **Ludra.html** dosyasını güncel Chrome veya Edge ile aç. İ
 | Doğru çözümü göster | G |
 | Vurulduktan sonra kaldığın yerden | Boşluk |
 | Kamera | Sürükle, tekerlekle yakınlaş, çift tıklayarak sıfırla |
+| Rotasyon | 1, 2, 3, 4 (üstteki düğmeden açılır) |
 | Dokunmatik | Solda hareket, sağda zıplama, kaçış ve blok |
 
 Başarı sayıları, hız ve ses tercihleri tarayıcının yerel deposunda saklanır. Yerel dosya ile web sayfasının kayıtları ayrı tutulur.
@@ -93,7 +113,7 @@ Başarı sayıları, hız ve ses tercihleri tarayıcının yerel deposunda sakla
 - Süreler, alan boyutları, hortum sayısı, kaçış ve blok pencereleri videolardan yaklaşık belirlenmiştir. Vuruşların götürdüğü can (Easy 30, Normal 55, Hard 60), canın dolma hızı ve halkaların zıplama payı tahmindir. Ludra’nın canı zamanla düşer, verdiğin hasara bağlı değildir.
 - İkinci ara faz videoda birincisi kadar uzundur. Aynı saldırılar üst üste gelmesin diye kısa tutuldu.
 - Hard’da renk bağları ile Zikel’in aynı anda gelmesi henüz yok, ikisi ayrı ayrı gelir.
-- DPS, sınıf rotasyonu, sunucu gecikmesi ve gerçek oyuncuların kararları simüle edilmez.
+- DPS, sınıfların gerçek rotasyonu, sunucu gecikmesi ve gerçek oyuncuların kararları simüle edilmez.
 
 ## Kaynaklar
 
@@ -120,6 +140,6 @@ npm run dev
 ```
 
 - `npm run build` hem statik `dist/` klasörünü hem de tek başına açılabilen `Ludra.html` dosyasını üretir. Lisanslar `dist/NOTICE.txt` ve tek dosyanın içindedir.
-- `npm run browser` kurulu Chrome ile tek dosyayı test eder. Web sürümü için `npm run preview` ve ayrı bir terminalde `npm run browser -- http://127.0.0.1:4173/` çalıştırılır. Mekanikler için `node test/mechanics.mjs http://127.0.0.1:4173/`, modlar ve tam dövüş için `node test/fight.mjs` çalıştır.
+- `npm run browser` kurulu Chrome ile tek dosyayı test eder. Web sürümü için `npm run preview` ve ayrı bir terminalde `npm run browser -- http://127.0.0.1:4173/` çalıştırılır. Mekanikler için `node test/mechanics.mjs http://127.0.0.1:4173/`, modlar, tam dövüş, skor tablosu, ses ve rotasyon için `node test/fight.mjs` çalıştır. Skor sunucusu testte taklit edilir. Farklı bir Chromium için `browser.mjs` testinde `CHROME_PATH` kullanılabilir.
 - GitHub Pages için kaynak olarak GitHub Actions seçilir. `.github/workflows/pages.yml` ana dalda test ve derleme sonrası yalnızca `dist/` içeriğini yayınlar. Alt dizinde göreli yollar ve hash tabanlı sayfalar çalışır.
-- Ders metinleri ve video başlangıçları `src/lessons.js`, mekanikler `src/patterns.js` ve `src/moves.js`, mod farkları `src/modes.js`, tam dövüş `src/raid.js`, ekip arkadaşları `src/crew.js`, doğru çözüm `src/bot.js`, güvenli yer hesabı `src/escape.js`, çarpışmalar `src/sim.js`, 3B sahne `src/arena.js` ve `src/art.js`, kontroller `src/main.js` içindedir.
+- Ders metinleri ve video başlangıçları `src/lessons.js`, mekanikler `src/patterns.js` ve `src/moves.js`, mod farkları `src/modes.js`, tam dövüş `src/raid.js`, ekip arkadaşları `src/crew.js`, doğru çözüm `src/bot.js`, güvenli yer hesabı `src/escape.js`, skor tablosu `src/board.js`, sesli çağrı `src/voice.js`, rotasyon `src/rotation.js`, yama notları `src/changelog.js`, çarpışmalar `src/sim.js`, 3B sahne `src/arena.js` ve `src/art.js`, kontroller `src/main.js` içindedir.
