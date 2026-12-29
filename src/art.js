@@ -83,18 +83,6 @@ export function floorMap(){
   }
  })
 }
-export function skyMap(){
- return texture(1024,1024,(c,n)=>{
-  noise(c,n,[14,30,54],18)
-  const grad=c.createLinearGradient(0,0,0,n)
-  ;[[0,'#08071d'],[.32,'#11092dbb'],[.52,'#48799855'],[.64,'#15455073'],[.83,'#030810'],[1,'#050416']].forEach(([t,color])=>grad.addColorStop(t,color))
-  c.fillStyle=grad;c.fillRect(0,0,n,n)
-  for(let i=0;i<1900;i++){
-   c.fillStyle='rgba(230,217,255,'+Math.random()*.85+')'
-   c.fillRect(Math.random()*n,Math.random()*n*.76,Math.random()*1.4,1.2)
-  }
- })
-}
 const geo={gem:new T.OctahedronGeometry(1),rock:new T.DodecahedronGeometry(1),box:new T.BoxGeometry(),ball:new T.SphereGeometry(1,16,12),spike:new T.ConeGeometry(1,1,6),column:new T.CylinderGeometry(1,1,1,8)}
 const materials=new Map()
 export function part(g,shape,c,x,y,z,w,h=w,d=w){

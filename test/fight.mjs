@@ -1,4 +1,5 @@
 // Modes and the full fight in a real browser. usage: node test/fight.mjs [url]
+import {CURRENT_VERSION} from '../src/changelog.js'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 const url=process.argv[2]||new URL('../Ludra.html',import.meta.url).href
@@ -87,7 +88,7 @@ async function extras(){
  assert.equal(await p.locator('h1').textContent(),'Tam Dövüş')
  assert.equal(await p.locator('#count').textContent(),'1 / 23')
  assert.doesNotMatch(await p.innerText('#status'),/başarılı/)
- await p.click('#patchBtn');assert.match(await p.innerText('.patch-card.latest'),/v3\.0/);await p.click('#close')
+ await p.click('#patchBtn');assert.match(await p.innerText('.patch-card.latest'),new RegExp(CURRENT_VERSION));await p.click('#close')
  // The server is unreachable first, then it answers.
  const before=errors.length
  await p.click('#boardBtn');await p.locator('#boardBody',{hasText:'ulaşılamıyor'}).waitFor()

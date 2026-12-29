@@ -120,7 +120,6 @@ export class Session {
   // The platform is square. The violet barrier of phase two keeps everyone a little further in.
   const r=this.fenced&&!this.board?10.8:11.8
   p.x=clamp(p.x,-r,r);p.z=clamp(p.z,-r,r)
-  if(!this.board && this.id!=='zikel' && !(this.lift>3) && dist(p,this.boss)<1.55)Object.assign(p,offset(this.boss,polar(angle(p,this.boss),1.55)))
   this.events(dt)
   if(t>=this.lesson.length)this.finish()
  }

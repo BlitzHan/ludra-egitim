@@ -23,13 +23,12 @@ function keyUp(k){
  if(!['Space','ShiftLeft','ShiftRight'].includes(k))keys.delete(k)
 }
 let lesson,session,mode,scene,previous=0,ctx,joystick,drag,run=null,lastRoute=''
-let demo=false,rest=0,wait=0,shown=0,locked=false
+let demo=false,rest=0,wait=0,shown=0,locked=false,steered=0
 const lit={}
 const caller=createShotCaller(),rotation=createRotation()
-let prefs={mode:'normal',from:'faz1',cam:'takip',help:'yazi',sound:false,voice:false,rotation:false,tank:false,speed:1,stats:{},nick:'',seenVersion:''}
+let prefs={mode:'normal',from:'faz1',cam:'arkadan',help:'yazi',sound:false,voice:false,rotation:false,tank:false,speed:1,stats:{},nick:'',seenVersion:'',near:true}
 try{
  const saved=JSON.parse(localStorage.getItem('ludra-v1'))||{}
- if(saved.follow===false)saved.cam??='genis'
  if(saved.hints===false)saved.help??='ezber'
  // v2.2 kept two sets of drill results, and its short raids are not the fight of today.
  if(!saved.mode){
@@ -40,6 +39,8 @@ try{
   }
   for(const id of ['baskin','baskin-2','tam-baskin'])delete saved.stats[id]
  }
+ // The camera behind the player became the default in v3.1. Everyone starts with it once.
+ if(!saved.near){delete saved.cam;saved.near=true}
  for(const k of ['follow','hints','pressure','pressureStats'])delete saved[k]
  Object.assign(prefs,saved)
 }catch{}
@@ -168,6 +169,7 @@ function start(replay=false){
  if(replay||demo||mode!=='ready')session=fresh(session.plan)
  demo=false
  release();rotation.reset()
+ if(prefs.cam==='arkadan')scene.view.yaw=behindYaw()??0
  setMode('play');updateHUD(session);beep(540);lock()
 }
 // The solver from the tests plays the drill, then hands over whenever the player is ready.
@@ -180,6 +182,20 @@ function startDemo(){
 function resume(){
  if(performance.now()-shown<450||!session.resume())return
  release();setMode('play');beep(540);lock()
+}
+// Angle that puts the camera behind the player with the dragon in front.
+function behindYaw(){
+ const {p,boss:b}=session
+ if(session.id==='zikel'||session.board&&!session.raid||Math.hypot(p.x-b.x,p.z-b.z)<3.2)return null
+ return Math.atan2(p.x-b.x,p.z-b.z)
+}
+// Without a captured mouse the camera brings the dragon back into view by itself.
+function follow(dt){
+ if(prefs.cam!=='arkadan'||locked||drag||performance.now()-steered<1600)return
+ const to=behindYaw()
+ if(to===null)return
+ const v=Math.atan2(Math.sin(to-scene.view.yaw),Math.cos(to-scene.view.yaw)),over=Math.abs(v)-.42
+ if(over>0)scene.view.yaw+=Math.sign(v)*over*(1-Math.exp(-2.2*dt))
 }
 function lock(){
  if(prefs.cam!=='arkadan'||matchMedia('(pointer:coarse)').matches)return
@@ -407,7 +423,7 @@ const table=()=>'<table><thead><tr><th></th>'+Object.entries(modes).map(([k,m])=
 $('#guide').onclick=()=>modal(lesson.name,'<p>'+lesson.guide+'</p>'+(lesson===raid?'<h3>Modların farkı</h3>'+table():variant(lesson.id,prefs.mode)?'<p>'+variant(lesson.id,prefs.mode).note+'</p>':'')+'<h3>Kontroller</h3><p>WASD veya yön tuşlarıyla hareket et. Boşluk ile zıpla, Shift ile kaç, Q ile 1,5 saniyeye kadar blokla. Blok sonrası 0,68 saniye dinlen. R yeniden başlatır. P duraklatır. G doğru çözümü oynatır. Vurulduktan sonra Boşluk ile kaldığın yerden devam edebilirsin.</p><p>Kamerayı sürükleyerek döndür, tekerlekle yakınlaştır. Çift tıklayarak sıfırla. Dokunmatik ekranda sol kolu ve sağdaki düğmeleri kullan.</p><small>Süreler ve mesafeler videolardan ölçüldü, yaklaşıktır. Vuruşların götürdüğü can tahminidir. Kesim kayıtları StingKnight (Easy), Onlyou (Normal) ve ImWuzzy (Hard) kanallarına aittir.</small>')
 const choice=(key,label,options,note)=>'<div class="choice"><b>'+label+'</b><div>'+options.map(([v,t])=>'<button data-key="'+key+'" data-v="'+v+'" aria-pressed="'+(prefs[key]===v)+'">'+t+'</button>').join('')+'</div><small>'+note+'</small></div>'
 $('#settings').onclick=()=>{
- modal('Ayarlar',choice('cam','Kamera',[['genis','Kuş bakışı'],['takip','Takip'],['arkadan','Oyundaki gibi']],'Oyundaki gibi seçeneğinde kamera arkanda durur ve fareyle döner. Esc fareyi bırakır.')+choice('help','Yardım',[['ok','Yön oku'],['yazi','Yazı'],['ezber','Ezberden']],'Yön oku gideceğin yeri de gösterir. Yazı seçiliyken Normal ve Hard Tam Dövüş’te yalnızca saldırının adı ve süresi görünür, çünkü oyunda da ne yapacağın yazmaz. Ezberden seçeneğinde yalnızca ad kalır.')+'<label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Tam dövüşte ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Sesli çağrı<input id="voiceSet" type="checkbox" '+(prefs.voice?'checked':'')+'></label><small>Ne yapacağını Türkçe söyler. Tam Dövüş’te yazı görünmese de duyarsın.</small><label>1–4 rotasyon<input id="rotSet" type="checkbox" '+(prefs.rotation?'checked':'')+'></label><small>Mekaniklerden kaçarken 1, 2, 3 ve 4 ile yetenek bas. Parlayan yetenek sıradakidir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
+ modal('Ayarlar',choice('cam','Kamera',[['arkadan','Oyundaki gibi'],['takip','Takip'],['genis','Kuş bakışı']],'Oyundaki gibi seçeneğinde kamera arkanda durur, fareyle döner ve Ludra gerçek boyundadır. Esc fareyi bırakır.')+choice('help','Yardım',[['ok','Yön oku'],['yazi','Yazı'],['ezber','Ezberden']],'Yön oku gideceğin yeri de gösterir. Yazı seçiliyken Normal ve Hard Tam Dövüş’te yalnızca saldırının adı ve süresi görünür, çünkü oyunda da ne yapacağın yazmaz. Ezberden seçeneğinde yalnızca ad kalır.')+'<label>Tank rolü<input id="role" type="checkbox" '+(prefs.tank?'checked':'')+'></label><small>Tam dövüşte ve iki küre dersinde kırmızı küreyi blokla. Rol değişikliği dersi sıfırlar.</small><label>Sesli çağrı<input id="voiceSet" type="checkbox" '+(prefs.voice?'checked':'')+'></label><small>Ne yapacağını Türkçe söyler. Tam Dövüş’te yazı görünmese de duyarsın.</small><label>1–4 rotasyon<input id="rotSet" type="checkbox" '+(prefs.rotation?'checked':'')+'></label><small>Mekaniklerden kaçarken 1, 2, 3 ve 4 ile yetenek bas. Parlayan yetenek sıradakidir.</small><p>İlerlemen bu tarayıcıda saklanır.</p><button class="secondary" id="resetView">Kamerayı sıfırla</button>')
  for(const b of document.querySelectorAll('#content [data-key]'))b.onclick=()=>{
   prefs[b.dataset.key]=b.dataset.v;save()
   for(const o of b.parentNode.children)o.setAttribute('aria-pressed',o===b)
@@ -460,19 +476,19 @@ document.addEventListener('pointerlockchange',()=>{
 })
 document.addEventListener('mousemove',e=>{
  if(!locked||!scene)return
- scene.view.yaw-=e.movementX*.0032
+ steered=performance.now();scene.view.yaw-=e.movementX*.0032
  scene.view.tilt=clamp(scene.view.tilt+e.movementY*.0022,-.3,.68)
 })
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY}}
 canvas.onpointermove=e=>{
  if(!drag||!scene)return
- scene.view.yaw-=(e.clientX-drag.x)*.007
+ steered=performance.now();scene.view.yaw-=(e.clientX-drag.x)*.007
  scene.view.tilt=clamp(scene.view.tilt+(e.clientY-drag.y)*.005,-.36,.68)
  drag={x:e.clientX,y:e.clientY}
 }
 canvas.onlostpointercapture=()=>drag=null
 canvas.ondblclick=()=>scene?.reset()
-canvas.onwheel=e=>{e.preventDefault();if(scene)scene.view.zoom=clamp(scene.view.zoom+e.deltaY*.001,.65,1.48)}
+canvas.onwheel=e=>{e.preventDefault();if(scene)scene.view.zoom=clamp(scene.view.zoom+e.deltaY*.001,.6,prefs.cam==='arkadan'?2.2:1.48)}
 for(const el of document.querySelectorAll('[data-k]')){
  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys.add(el.dataset.k)}
  el.onlostpointercapture=()=>keyUp(el.dataset.k)
@@ -626,6 +642,7 @@ function frame(now){
   $('#dash').textContent=cooldown>0?cooldown.toFixed(1):'Kaç'
   $('footer span:nth-child(3) kbd').textContent=cooldown>0?cooldown.toFixed(1):'Shift'
  }
+ if(mode==='play')follow(dt)
  const bearing=scene.view.yaw
  $('#north').hidden=Math.abs(bearing) < .06
  $('#north span').style.transform='rotate('+(-bearing)+'rad)'

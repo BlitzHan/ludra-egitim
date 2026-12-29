@@ -59,7 +59,8 @@ const floor=`
    col+=vec3(1.,.8,1.)*(1.-late)*electric*(.12+strike*3.5);
    col+=strike*light*exp(-abs(d))*.72;
   }
-  gl_FragColor=vec4(col*.86,1.);
+  // Keeps the electric floor below white, so the lines stay readable under bloom.
+  gl_FragColor=vec4(col*.62/(1.+.55*max(col.r,max(col.g,col.b))),1.);
  }`
 const walls=`
  void main(){

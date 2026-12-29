@@ -40,3 +40,10 @@ test('The voice has a call in every drill and jumps are measured in milliseconds
  assert.equal(callFor('Sıradaki: Bingo I'),'Bingo I geliyor!')
 })
 test('The newest patch note belongs to the current version',()=>assert.equal(PATCH_NOTES[0].version,CURRENT_VERSION))
+test('The dragon does not push the player away: you can run in under it and out behind it',()=>{
+ const s=create(lessons.find(l=>l.id==='halka'),false,Math.random,null,'normal'),b=s.boss
+ s.p.x=b.x;s.p.z=b.z+3
+ let closest=9
+ for(let i=0;i<120;i++){s.step(1/120,{x:0,z:-1});closest=Math.min(closest,Math.hypot(s.p.x-b.x,s.p.z-b.z))}
+ assert.ok(closest<.1);assert.ok(s.p.z<b.z-2)
+})

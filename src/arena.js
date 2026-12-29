@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {texture,floorMap,skyMap,ruins,part,batch} from './art'
+import {texture,floorMap,ruins,part,batch} from './art'
 import {wyrm,knight} from './actors'
 import {astral,defenses} from './magic'
+import {dusk,lens,seeThrough,aim as cutToward,sunDirection} from './look'
 import {clamp,orbHeight} from './sim'
 const tau=Math.PI*2
 const dark='#14112b',cyan='#6dfbff'
@@ -267,28 +268,27 @@ function warnings(ctx,s,objects,clock,preview){
  c.restore()
 }
 export function arena(canvas){
- const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
  const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.1,320)
- const bg=new T.Mesh(new T.CylinderGeometry(108,108,164,64,1,true),new T.MeshBasicMaterial({map:skyMap(),side:T.BackSide,fog:false}))
- bg.renderOrder=-6;scene.add(bg)
- scene.background=new T.Color(0x060f1e)
- scene.fog=new T.FogExp2('#152d43',.013)
+ const evening=dusk(renderer)
+ scene.background=evening.sky;scene.environment=evening.light;scene.environmentIntensity=.85
+ scene.fog=new T.FogExp2('#4a3244',.0105)
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
- const sun=new T.DirectionalLight('#ffebc7',2.55)
+ const sun=new T.DirectionalLight('#ffc58f',3.4)
  sun.castShadow=true
- sun.shadow.mapSize.set(1536,1536)
- Object.assign(sun.shadow.camera,{left:-17,right:17,top:17,bottom:-17,near:.1,far:68})
+ sun.shadow.mapSize.set(2048,2048)
+ Object.assign(sun.shadow.camera,{left:-23,right:23,top:23,bottom:-23,near:.1,far:90})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.bias=-.00025;sun.shadow.normalBias=.023;sun.shadow.radius=2.1
- sun.position.set(-14,20,-12)
- const back=new T.DirectionalLight('#afcaff',2.15)
+ sun.position.copy(sunDirection).multiplyScalar(40)
+ const back=new T.DirectionalLight('#8fb0ff',1.25)
  back.position.set(8,7,10)
  const temple=ruins()
  // Clear scenery depth before drawing the play surface at any camera angle.
  temple.renderOrder=-5
- scene.add(new T.HemisphereLight('#dae8ff','#996244',1.01),sun,back,temple)
+ scene.add(new T.HemisphereLight('#b9c4ff','#6b4030',.55),sun,back,temple)
  const clear=new T.Mesh(new T.PlaneGeometry(.1,.1),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}))
  clear.renderOrder=-4;clear.frustumCulled=false;clear.onBeforeRender=()=>renderer.clearDepth()
  scene.add(clear)
@@ -312,9 +312,16 @@ export function arena(canvas){
   g.add(m);m.position.set(x,y,z);m.scale.set(w,w,1);return m
  }
  const dragon=wyrm(),boss=dragon.g,player=knight()
+ const skins=new Map()
+ boss.traverse(m=>{
+  if(!m.isMesh)return
+  if(!skins.has(m.material))skins.set(m.material,seeThrough(m.material.clone(),'#4a1f8a'))
+  m.material=skins.get(m.material)
+ })
+ temple.traverse(m=>{if(m.isMesh)seeThrough(m.material)})
  for(let s of [-1,1])glow(dragon.neck,s*.51,.22,1.17,'#df42ff',1.11,.88)
  const flame=glow(dragon.neck,0,-.47,1.93,'#b534ff',2.8,.6)
- glow(boss,0,2,0,'#a13dff',8,.32)
+ const aura=glow(boss,0,2,0,'#a13dff',8,.32)
  const light=new T.PointLight('#bd5cff',36,8)
  light.position.set(0,1.9,3.75);boss.add(light)
  const breathBeam=new T.Mesh(new T.CylinderGeometry(.22,.62,1,20,1,true),magic.field.clone())
@@ -337,6 +344,12 @@ export function arena(canvas){
  const field=texture(1024,1024,()=>{});field.generateMipmaps=false;field.minFilter=T.LinearFilter
  const overlay=plane(field,25.6,.026)
  scene.add(overlay)
+ // Thin copies of the warnings above the floor. From behind the player the danger stands up like a mist.
+ const mist=Array.from({length:7},(_,i)=>{
+  const m=plane(field,25.6,.12+i*.11)
+  m.material.blending=T.AdditiveBlending;m.material.opacity=.085*(1-i/8);m.renderOrder=2
+  scene.add(m);return m
+ })
  const pool={},used={}
  const copies=new T.Group()
  player.g.updateMatrixWorld()
@@ -348,6 +361,9 @@ export function arena(canvas){
  })
  batch(copies)
  const waveGeo=new T.TorusGeometry(1,.006,6,150)
+ // The ring runs along the floor only, so it ends at the edges of the platform.
+ renderer.localClippingEnabled=true
+ const edges=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>new T.Plane(new T.Vector3(x,0,z),12))
  function create(kind){
   const g=new T.Group()
   if(kind==='bolt'){
@@ -361,10 +377,11 @@ export function arena(canvas){
    glow(g,0,.25,0,'#ca3bff',5)
    glow(g,0,1.75,0,'#944dff',2.8)
   }else if(kind==='wave'){
-   part(g,waveGeo,'!#ffdcff',0,.12,0,1).rotation.x=Math.PI/2
+   const ring=part(g,waveGeo,'!#ffdcff',0,.12,0,1)
+   ring.rotation.x=Math.PI/2;ring.material=ring.material.clone();ring.material.clippingPlanes=edges
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:250},(_,i)=>[Math.sin(i*2.4),Math.random()**3*.65,Math.cos(i*2.4)]).flat(),3))
-   g.add(new T.Points(geo,new T.PointsMaterial({size:.06,color:'#fce8ff'})))
+   g.add(new T.Points(geo,new T.PointsMaterial({size:.06,color:'#fce8ff',clippingPlanes:edges})))
   }else if(kind==='storm'){
    for(let j=0;j<2;j++){
     const m=new T.Mesh(new T.CylinderGeometry(1.68-j*.37,.23+j*.17,4.35,37,16,true),magic.vortex)
@@ -373,11 +390,11 @@ export function arena(canvas){
    glow(g,0,.35,0,'#c266ff',3,.7)
   }else if(kind==='ally'){
    const npc=copies.clone();npc.scale.setScalar(.84);npc.rotation.y=Math.PI;g.add(npc)
-   glow(g,0,1.21,0,'#ffffff',1.8,.51)
+   glow(g,0,1.21,0,'#ffffff',1.8,.22)
   }else if(kind==='orb'||kind==='eye'){
    const m=part(g,'ball','!#ffffff',0,0,0,.52)
    m.material=m.material.clone()
-   glow(g,0,0,0,'#ffffff',3)
+   glow(g,0,0,0,'#ffffff',2.4,.42)
    for(let i=0;i<3;i++)part(g,waveGeo,'!#ffffff',0,0,0,.63+i*.076).rotation.set(i*.73,i*.91,i*.3)
    const mat=magic.field.clone();mat.uniforms.clock=magic.clock
    const tube=new T.Mesh(new T.CylinderGeometry(1.58,1.58,1,48,1,true),mat)
@@ -424,24 +441,26 @@ export function arena(canvas){
   }
  }
  beacon.material=beacon.material.clone()
- const view={mode:'takip',yaw:0,zoom:1,tilt:0}
+ const view={mode:'arkadan',yaw:0,zoom:1,tilt:0}
+ const glass=lens(renderer,scene,camera,matchMedia('(pointer:coarse)').matches)
  let pose=null,w=0,h=0,blend=0,tracking=new T.Vector3(),last=null
  function draw(s,preview,dt){
   time+=dt
   if(canvas.clientWidth!==w||canvas.clientHeight!==h){
    w=canvas.clientWidth;h=canvas.clientHeight
-   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
-   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
+   glass.size(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
   const close=preview&&!s.fenced&&s.id!=='daralma'&&s.id!=='hortum'
   const tactical=s.raid||s.board||s.id==='zikel'||s.id==='koruma'||['daralma','kanat','nefes','pence','sacilan','hac','cokus','el','yildirim'].includes(s.id)
   const behind=!preview&&view.mode==='arkadan'
+  // The full fight opens with the dragon at its real size, before the camera drops behind you.
+  const hero=preview&&view.mode==='arkadan'&&!!s.raid,huge=behind||hero
   const follow=!behind&&!tactical&&!preview&&view.mode!=='genis'
   const factor=(s.id==='daralma'?1.08:1)*Math.max(1,(close?1.18:s.fenced?1.23:1.14)/camera.aspect)*view.zoom
   const targetZoom=preview&&close?1:follow?(s.fenced?.53:.74):0
   const aim=follow?(s.fenced?.65:.81):0
   const focus=new T.Vector3(s.p.x*aim,.52,s.p.z*aim)
-  if(behind)focus.set(s.p.x,1.35,s.p.z)
+  if(behind)focus.set(s.p.x,1.35+s.level*.35,s.p.z)
   if(last!==s){blend=targetZoom;tracking.copy(focus);last=s}
   blend=T.MathUtils.damp(blend,targetZoom,4.6,dt)
   tracking.lerp(focus,1-Math.exp(-dt*(behind?18:8)))
@@ -453,16 +472,24 @@ export function arena(canvas){
   if(follow&&!s.fenced)distance-=4.4*blend
   if(behind){
    // Close to the in-game view: low, behind the character and turned with the mouse.
-   distance=11.5*view.zoom*Math.max(1,1.05/camera.aspect);pitch=clamp(.4+view.tilt,.1,1.3)
-   target.set(tracking.x-Math.sin(view.yaw)*2.6,tracking.y,tracking.z-Math.cos(view.yaw)*2.6)
+   distance=9*view.zoom*Math.max(1,1.05/camera.aspect);pitch=clamp(.37+view.tilt,.03,1.3)
+   target.set(tracking.x-Math.sin(view.yaw)*1.5,tracking.y+.75,tracking.z-Math.cos(view.yaw)*1.5)
+  }else if(hero){
+   distance=19*view.zoom*Math.max(1,1/camera.aspect);pitch=clamp(.17+view.tilt,.03,1.3)
+   target.set(s.boss.x,camera.aspect<.8?-2.2:3.6,s.boss.z+2)
   }
+  const fov=huge?60:44
+  if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   camera.position.set(Math.sin(view.yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(view.yaw)*Math.cos(pitch)*distance).add(target)
   const shake=clamp(1-((s.clock??s.t)-s.lastHit)/.24,0,1)
   if(shake&&!reducedMotion){
    camera.position.x+=Math.sin(s.t*146)*shake*.22
    camera.position.y+=Math.cos(s.t*122)*shake*.2
   }
-  camera.lookAt(target)
+  camera.lookAt(target);camera.updateMatrixWorld()
+  cutToward(camera,focus.set(s.p.x,s.level+1,s.p.z),!preview)
+  // On a tall phone screen the opening shot stands behind the pillars, so they must not cover the dragon.
+  clear.visible=!huge||hero&&distance>24
   magic.update(s,time,camera);defend(s)
   floors[0].visible=!s.fenced;floors[1].visible=s.fenced
   player.g.position.set(s.p.x,s.level,s.p.z)
@@ -474,23 +501,7 @@ export function arena(canvas){
   beacon.rotation.y=time*2
   beacon.material.color.set(s.aura||cyan)
   boss.visible=(!s.board||!!s.raid)&&s.id!=='zikel'
-  boss.scale.setScalar(s.fenced?.82:1)
-  // Keep the player visible when a large wing passes in front of the camera.
-  const nearest=new T.Line3(camera.position,player.g.position).closestPointToPoint(
-    new T.Vector3(s.boss.x,2.3,s.boss.z),true,new T.Vector3())
-  const occludes=nearest.y<5.2&&Math.hypot(nearest.x-s.boss.x,nearest.z-s.boss.z)<2.8&&nearest.distanceTo(player.g.position)>.45
-  boss.traverse(m=>{
-   if(!m.isMesh)return
-   if(!m.userData.fade){
-    m.material=m.material.clone()
-    m.userData.fade=true
-   }
-   const faded=occludes&&!preview
-   if(m.material.transparent!==faded){
-    m.material.transparent=faded;m.material.opacity=faded?.32:1
-    m.material.depthWrite=!faded;m.material.needsUpdate=true
-   }
-  })
+  boss.scale.setScalar(hero?2:behind?s.fenced?1.4:1.6:s.fenced?.82:1)
   const t=s.t,nova=s.id==='patlama'
   const flight=nova?clamp(t*1.7,0,1)*clamp((3.9-t)*1.6,0,1):0
   const lift=s.lift??flight*8
@@ -519,7 +530,7 @@ export function arena(canvas){
   if(s.wing)dragon.wings.forEach((m,i)=>m.rotation.z+=s.wing*(i?.36:.52))
   dragon.neck.rotation.x-=flight*.23-drop*.8
   flame.material.opacity=.44+.16*Math.sin(time*3.3)+.53*charge
-  flame.scale.setScalar(2.7+charge*2.9)
+  flame.scale.setScalar((2.7+charge*2.9)*(behind?.7:1))
   const breath=s.hazards.find(o=>(o.kind==='sweep'||o.kind==='zone')&&o.live)
   breathBeam.visible=!!breath
   if(breath){
@@ -529,11 +540,13 @@ export function arena(canvas){
    breathBeam.scale.y=mouth.distanceTo(target)
    breathBeam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),mouth.sub(target).normalize())
   }
-  light.intensity=beating?108:32+64*charge
+  light.intensity=(beating?108:32+64*charge)*(behind?.55:1)
+  aura.material.opacity=behind?.07:.32
   stars.rotation.y=time*.012;stars.position.y=Math.sin(time*.34)*1.5
   for(let k in pool){used[k]=0;for(let m of pool[k])m.visible=false}
   warnings(field.image.getContext('2d'),s,objects,time,preview);field.needsUpdate=true
-  renderer.render(scene,camera)
+  for(const m of mist)m.visible=behind
+  glass.render()
  }
- return {draw,view,reset(){Object.assign(view,{yaw:0,zoom:1,tilt:0})}}
+ return {draw,view,get quality(){return glass.level},reset(){Object.assign(view,{yaw:0,zoom:1,tilt:0})}}
 }

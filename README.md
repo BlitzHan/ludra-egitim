@@ -79,7 +79,8 @@ Dersler dövüşteki sırayla dizilidir. Bazı örnekler:
 - **Sesli çağrı** ne yapacağını Türkçe söyler. Tarayıcının Türkçe sesini kullanır.
 - **1–4 rotasyon** mekaniklerden kaçarken 1, 2, 3 ve 4 ile yetenek bastırır. Yetenekler ve bekleme süreleri uydurmadır, Ludra’nın canını etkilemez.
 - **Zıplama sapması** halkayı en iyi andan kaç milisaniye önce ya da sonra atladığını gösterir.
-- **Kamera** ayarı kuş bakışı, takip ve oyundaki gibi (arkadan, fareyle dönen) seçeneklerini sunar.
+- **Kamera** oyundaki gibi arkanda durur ve fareyle döner. Bu görünümde Ludra dev gibidir, altından ve bacaklarının arasından geçebilirsin. Fareyi kullanmazsan kamera Ludra’yı kendiliğinden görüşüne alır. Ayarlardan takip ve kuş bakışı da seçilir.
+- **Görüntü kalitesi** bilgisayar yavaşsa kendiliğinden düşer. Önce çözünürlük azalır, en son parlama kapanır.
 - **Yardım** ayarı yön oku, yazı ve ezberden seçeneklerini sunar. Normal ve Hard Tam Dövüş’te yazı seçiliyken yalnızca saldırının adı ve süresi görünür, çünkü oyunda da ne yapacağın yazmaz. Yön oku seçersen yazılar geri gelir.
 
 ## Başlangıç
@@ -140,6 +141,6 @@ npm run dev
 ```
 
 - `npm run build` hem statik `dist/` klasörünü hem de tek başına açılabilen `Ludra.html` dosyasını üretir. Lisanslar `dist/NOTICE.txt` ve tek dosyanın içindedir.
-- `npm run browser` kurulu Chrome ile tek dosyayı test eder. Web sürümü için `npm run preview` ve ayrı bir terminalde `npm run browser -- http://127.0.0.1:4173/` çalıştırılır. Mekanikler için `node test/mechanics.mjs http://127.0.0.1:4173/`, modlar, tam dövüş, skor tablosu, ses ve rotasyon için `node test/fight.mjs` çalıştır. Skor sunucusu testte taklit edilir. Farklı bir Chromium için `browser.mjs` testinde `CHROME_PATH` kullanılabilir.
+- `npm run browser` kurulu Chrome ile tek dosyayı test eder. Web sürümü için `npm run preview` ve ayrı bir terminalde `npm run browser -- http://127.0.0.1:4173/` çalıştırılır. Mekanikler için `node test/mechanics.mjs http://127.0.0.1:4173/`, modlar, tam dövüş, skor tablosu, ses ve rotasyon için `node test/fight.mjs` çalıştır. Kamera için `node test/camera.mjs` var. Skor sunucusu testte taklit edilir. Farklı bir Chromium için `browser.mjs` testinde `CHROME_PATH` kullanılabilir.
 - GitHub Pages için kaynak olarak GitHub Actions seçilir. `.github/workflows/pages.yml` ana dalda test ve derleme sonrası yalnızca `dist/` içeriğini yayınlar. Alt dizinde göreli yollar ve hash tabanlı sayfalar çalışır.
-- Ders metinleri ve video başlangıçları `src/lessons.js`, mekanikler `src/patterns.js` ve `src/moves.js`, mod farkları `src/modes.js`, tam dövüş `src/raid.js`, ekip arkadaşları `src/crew.js`, doğru çözüm `src/bot.js`, güvenli yer hesabı `src/escape.js`, skor tablosu `src/board.js`, sesli çağrı `src/voice.js`, rotasyon `src/rotation.js`, yama notları `src/changelog.js`, çarpışmalar `src/sim.js`, 3B sahne `src/arena.js` ve `src/art.js`, kontroller `src/main.js` içindedir.
+- Ders metinleri ve video başlangıçları `src/lessons.js`, mekanikler `src/patterns.js` ve `src/moves.js`, mod farkları `src/modes.js`, tam dövüş `src/raid.js`, ekip arkadaşları `src/crew.js`, doğru çözüm `src/bot.js`, güvenli yer hesabı `src/escape.js`, skor tablosu `src/board.js`, sesli çağrı `src/voice.js`, rotasyon `src/rotation.js`, yama notları `src/changelog.js`, gökyüzü, ışık ve ejderhanın arkasını gösterme `src/look.js`, çarpışmalar `src/sim.js`, 3B sahne `src/arena.js` ve `src/art.js`, kontroller `src/main.js` içindedir.

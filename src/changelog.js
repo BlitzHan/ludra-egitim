@@ -1,7 +1,20 @@
 // Release history shown in the "Yama Notları" modal. Add new releases at the top.
-export const CURRENT_VERSION='v3.0'
+export const CURRENT_VERSION='v3.1'
 
 export const PATCH_NOTES=[
+ {
+  version:'v3.1',
+  date:'29 Aralık 2026',
+  title:'Dövüşün içine gir',
+  items:[
+   'Kamera artık karakterin arkasında başlar ve fareyle döner. Kuş bakışı ve takip kameraları Ayarlar’da duruyor.',
+   'Ludra gerçek boyuna yaklaştı. Seni itmez; altından ve bacaklarının arasından geçebilirsin.',
+   'Ejderha görüşünü kapatınca önü kendiliğinden açılır.',
+   'Gökyüzü, bulutlar, gölgeler ve ışık yenilendi. Tehlikeli alanlar yerden sis gibi yükselir.',
+   'Fareyi kullanmazsan kamera Ludra’yı kendiliğinden görüşüne alır.',
+   'Yavaş bilgisayarda görüntü kalitesi kendiliğinden düşer.'
+  ]
+ },
  {
   version:'v3.0',
   date:'29 Aralık 2026',
