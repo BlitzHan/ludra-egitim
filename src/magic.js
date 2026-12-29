@@ -98,7 +98,7 @@ export function astral(scene){
  const dust=new T.Points(sparks,new T.PointsMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,size:.14,map:mask,color:'#ffa5ed'}))
  scene.add(dust)
  function update(s,t,camera){
-  floorFX.visible=fence.visible=dust.visible=s.square
+  floorFX.visible=fence.visible=dust.visible=s.fenced
   clock.value=t
   dust.position.y=.07+.055*Math.sin(t*3)
   u.enabled.value=+(s.id==='zikel')
@@ -106,7 +106,7 @@ export function astral(scene){
   if(u.enabled.value){
    const main=s.hazards.find(o=>o.kind==='rift')
    u.normal1.value.set(-Math.sin(main.a),Math.cos(main.a))
-   u.phase.value=main.u;u.late.value=+main.clear
+   u.phase.value=main.calm?1.97:main.u;u.late.value=+main.clear
   }
  }
  const vortex=material(`

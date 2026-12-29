@@ -6,34 +6,42 @@ const point=(x,z)=>({x,z})
 const polar=(a,r)=>point(Math.sin(a)*r,Math.cos(a)*r)
 const distance=(p,q=zero)=>Math.hypot(p.x-q.x,p.z-q.z)
 const directions=['Güney','Batı','Doğu','Kuzey']
+const step={r:1.45}
 
 export function zikel(s,{put,cue}){
  const i=Math.min(3,Math.floor(s.t/4.1)),base=i*4.1,u=s.t-base
  const {p}=s,a=[0,-pi/4,0,pi/4][i],edge=[0,pi/2,-pi/2,pi][i]
  const normal=p.z*Math.cos(a)-p.x*Math.sin(a)
  const inside=Math.abs(normal)<=1.65
- const clear=u>=1.93,blast=u>=3.46
- put('rift',zero,{a,clear,blast,u})
+ // On Hard the blast is short, because a circle under each player goes off right after it.
+ const clear=u>=1.93,blast=u>=3.46,calm=s.hard&&u>=3.58
+ put('rift',zero,{a,clear,blast,calm,u})
  const label=(i+1)+'/4 · '+directions[i]
  if(!clear){
   cue(label+' • şeridin dışında kal',base+1.93)
   if(u>=1.62&&inside)s.finish('Erken girdin. Ortadaki beyaz yıldırım söndükten sonra şeride gir.')
  }else{
-  cue(label+(blast?' • boşlukta kal':' • çizgilerin arasından gir'),base+(blast?4.1:3.46))
+  cue(label+(calm?' • daireden çık':blast?' • boşlukta kal':' • çizgilerin arasından gir'),base+(calm?4.02:blast?s.hard?3.58:4.1:3.46))
  }
- // A row of emitters on one wall fires across the arena. Each beam leaves a live trail.
- const front=12-24*unit((u-1.8)/1.68),width=.58
+ // A row of beams crosses the arena from one wall. Only the beam itself burns, nothing stays behind it.
+ const front=12-24*unit((u-1.8)/1.68),width=.58,moving=u>=1.8&&u<3.48
  const along=p.z*Math.cos(edge)-p.x*Math.sin(edge)
  const across=p.x*Math.cos(edge)+p.z*Math.sin(edge)
  const offset=[0,.45,-.32,0][i]
  for(let j=-4;j<=4;j++){
   const k=j*2.8+offset
-  put('ray',zero,{a:edge,k,w:width,front,u})
-  if(u>=1.8&&u<3.94&&along>=front&&Math.abs(across-k)<=width){
-   s.finish(directions[i]+' lazerine değdin. İki ince mor çizginin arasına hizalan, sonra boşalan şeride gir.')
+  put('ray',zero,{a:edge,k,w:width,front,u,moving})
+  if(moving&&Math.abs(along-front)<=.7&&Math.abs(across-k)<=width){
+   s.finish(directions[i]+' lazerine değdin. İki mor çizginin arasına hizalan, lazer geçince şeride gir.')
   }
  }
- if(blast&&!inside)s.finish('Mavi patlama seni şeridin dışında yakaladı. İlk yıldırım söner sönmez içeri gir.')
+ if(blast&&!calm&&!inside)s.finish('Mavi patlama seni şeridin dışında yakaladı. İlk yıldırım söner sönmez içeri gir.')
+ if(s.hard&&u>=3.1){
+  if(s.foot?.i!==i)s.foot={i,x:p.x,z:p.z}
+  const snap=u>=4.02
+  put('disk',s.foot,{r:step.r,c:'#e087ff',f:snap?.9:.25+.4*unit((u-3.1)/.92)})
+  if(snap&&distance(p,s.foot)<step.r)s.finish('Ayağının altındaki daire patladı. Mavi patlama biter bitmez dairenden çık.')
+ }
  if(u>=3.96)s.resolve('rift'+i,'','Zikel '+(i+1)+' / 4')
 }
 
@@ -42,7 +50,7 @@ export function shrink(s,{put,disk,cue,orb,tornado}){
  const landing=unit(t/2.65),jump=unit((t-3.7)/2.4)
  b.z=-3*(1-landing)-2.9*jump;b.x=-side*2.1*jump
  s.lift=Math.sin(landing*pi)*6+Math.sin(jump*pi)*5.8
- const r=12-4.25*unit((t-.85)/2.25)
+ const r=17-9.25*unit((t-.85)/2.25)
  put('boundary',zero,{r,final:7.75})
  if(distance(p)>r)s.finish('Mor çember seni yakaladı. Önce içteki kesikli sınırı geç.')
  const dest=point(-side*2.1,-2.9)
@@ -61,6 +69,8 @@ export function shrink(s,{put,disk,cue,orb,tornado}){
  if(t>=4.7){
   if(t<fall)for(const q of [point(-side*4.35,4.35),point(4.35,-4.35),point(-4.35,-4.35)])orb(q,fall,false,false)
   orb(point(side*4.35,4.35),fall)
+  orb(point(0,5.95),fall,true,false)
+  if(s.hard)orb(point(0,-5.95),fall,true,false)
  }
  if(t<2.65)cue('Kesikli sınırı geç • merkeze basma',2.65)
  else if(t<burst)cue('İki hortumun arasını seç',burst)
@@ -69,23 +79,28 @@ export function shrink(s,{put,disk,cue,orb,tornado}){
  else cue('Küre sende',9.8)
 }
 
+// Angles from the boss: right is positive when you face it. The second pair mirrors the first.
+export const fan={gap:[.06,.38],wide:.95}
+export const fanSafe=(a,second)=>{
+ const v=second?-a:a
+ return v>=fan.gap[0]&&v<=fan.gap[1]||v<=-fan.wide
+}
 export function pizza(s,{put,cue}){
- const {p,boss:b,t,side}=s
- const second=t>=3.17,sign=second?-side:side,at=second?5.18:2.83
- const a=sign*.82,w=.74,hot=t>=at
+ const {p,boss:b,t}=s
+ const second=t>=3.17,sign=second?-1:1,at=second?5.18:2.83,from=second?3.17:0
+ const hot=t>=at,power=unit((t-from)/(at-from))
  const angle=Math.atan2(p.x-b.x,p.z-b.z)
- const safe=Math.abs(angle-a)<w/2
- const power=unit((t-(second?3.17:0))/(at-(second?3.17:0)))
+ const safe=fanSafe(angle,second)
+ const danger=[[-fan.wide,fan.gap[0]],[fan.gap[1],1.75]].map(([l,h])=>sign>0?[l,h]:[-h,-l])
  s.windup=hot?0:power
  s.wing=sign*(hot?-1:power)
- put('pizza',b,{a,w,power,hot})
- const direction=sign>0?'sağ':'sol'
- cue(hot?'Kanat darbesi • bekle':(second?'2/2 • hemen ':'1/2 • ')+direction+' dilime gir',hot?(second?5.6:3.17):at)
+ put('pizza',b,{danger,power,hot})
+ const left=angle<-.3
+ cue(hot?'Kanat darbesi • bekle':second?(left?'2/2 • ortanın solundaki aralığa':'2/2 • hemen en sağa'):(left?'1/2 • en solda kal':'1/2 • ortanın hemen sağındaki aralık'),hot?(second?5.6:3.17):at)
  if(hot){
-  const key=second?'wing2':'wing1'
-  s.resolve(key,safe||s.block?'':second?'İkinci darbe ters tarafa geldi. İlk vuruştan sonra ejderhanın önünden karşı dilime geç.':'İlk darbede mor alandaydın. Boş dilime gir veya darbe anında Q ile blokla.',safe?'Dilimde kaldın':'Kanat bloklandı')
+  s.resolve(second?'wing2':'wing1',safe||s.block?'':second?'İkinci darbe aralığı kapattı. İlk vuruştan sonra en sağa, soldaysan ortanın solundaki aralığa geç.':'İlk darbede mor alandaydın. Ortanın hemen sağındaki ince aralığa gir veya darbe anında Q ile blokla.',safe?'Aralıkta kaldın':'Kanat bloklandı')
   for(let i=-4;i<=4;i++){
-   if(Math.abs(i*.34-a)<w/2)continue
+   if(fanSafe(i*.34,second))continue
    const d=polar(i*.34,6+(i%2)*1.4)
    put('bolt',point(d.x,b.z+d.z),{age:t-at})
   }
@@ -94,14 +109,14 @@ export function pizza(s,{put,cue}){
 
 export function breath(s,{put,disk,cue,hit}){
  const {p,t,side}=s,dir=side===1?'sağ':'sol'
- const start=1.8,end=4.55,stop=7.15,lock=6.45
+ const start=1.8,end=4.55,stop=2.4,lock=6.45
  const k=-12+(12+stop)*unit((t-start)/(end-start))
  s.turn=Math.atan2(side*k,10)
  s.windup=unit(t/start)*unit((5-t)/.45)
  if(t<5){
   put('sweep',zero,{side,k,stop,live:t>=start})
-  cue(t<start?'Nefes '+(side>0?'soldan':'sağdan')+' geliyor':p.x*side>stop?'Yeşilde kal • nefesi bekle':(side>0?'Sağ':'Sol')+' kenara koş',t<start?start:5)
-  if(t>=start&&p.x*side<=k)s.finish('Nefes sana yetişti. Okların gösterdiği '+dir+' kenardaki yeşil alana koş.')
+  cue(t<start?'Nefes '+(side>0?'soldan':'sağdan')+' geliyor':p.x*side>stop?'Yeşilde kal • nefesi bekle':(side>0?'Sağ':'Sol')+' yarıya geç',t<start?start:5)
+  if(t>=start&&p.x*side<=k)s.finish('Nefes sana yetişti. Ortayı geçip '+dir+' yarıdaki yeşil alana koş.')
   return
  }
  s.resolve('sweep','','Nefes bitti')

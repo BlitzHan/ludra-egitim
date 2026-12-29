@@ -19,8 +19,10 @@
  </header>
  <div id="scrim"></div>
  <aside>
+  <div id="modes" role="group" aria-label="Zorluk"><button data-mode-pick="easy">Easy</button><button data-mode-pick="normal">Normal</button><button data-mode-pick="hard">Hard</button></div>
+  <a href="#/baskin" id="raid">Tam Dövüş <small></small></a>
   <div class="summary"><div>Mekanikler <span id="count"></span></div><div class="progress"><div id="done"></div></div></div>
-  <a href="#/baskin" id="raid">Baskın Simülasyonu <small>60 sn</small></a>
+  <button id="phases">Faz provası <small>Sırayla</small></button>
   <nav aria-label="Mekanikler"></nav>
  </aside>
  <main>
@@ -41,10 +43,13 @@
     <button class="icon" id="full" aria-label="Tam ekran"></button>
    </div>
    <div id="north" hidden><span>↑</span>Kuzey</div>
-   <div id="cast"><div><b id="cue"></b><span id="timer"></span></div><div class="progress"><div id="timebar"></div></div></div>
+   <div id="cast"><div><b id="cue"></b><span id="strike"></span></div><div class="progress"><div id="timebar"></div></div><small id="timer"></small></div>
+   <div id="bossbar" hidden><div><b>Eternal Ludra</b><em></em><span></span></div><div class="track"><div></div></div><small></small></div>
+   <div id="banner" aria-live="polite"></div>
+   <div id="demo" hidden><span></span><button class="primary">Ben oynayayım <kbd>↵</kbd></button></div>
    <div id="pulse"></div>
    <div id="feedback" aria-live="polite"></div>
-   <div id="powers"><span id="health"></span><span id="chain"></span><span id="guard"></span></div>
+   <div id="powers"><span id="health" hidden><i><b></b></i><em></em></span><span id="chain"></span><span id="guard"></span></div>
    <div id="prompt" aria-live="polite"></div>
    <div id="touch"><div id="pad"><span></span></div><div id="actions"><button data-k="KeyQ">Blok</button><button id="dash" data-k="ShiftLeft">Kaç</button><button data-k="Space">Zıpla</button></div></div>
   </section>

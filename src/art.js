@@ -52,16 +52,29 @@ export function floorMap(){
    c.strokeStyle='#f7c67951';c.strokeRect(8,8,112,112)
    c.restore()
   }
-  for(const r of [170,177,195,204,315,465,475,516,523,681,698,706,752,762])circle(r,r%2?2:4)
+  const square=(r,w=1,color='#f8ce83c2')=>{c.beginPath();c.rect(-r,-r,2*r,2*r);line(color,w)}
+  for(const r of [170,177,195,204,315])circle(r,r%2?2:4)
+  // Ribbed stone border along the four straight edges.
+  for(let i=0;i<4;i++){
+   c.save();c.rotate(i*tau/4)
+   c.beginPath();c.moveTo(-768,-768);c.lineTo(768,-768);c.lineTo(690,-690);c.lineTo(-690,-690);c.closePath();c.fillStyle='#20181488';c.fill()
+   for(let x=-688;x<=688;x+=16){
+    c.beginPath();c.moveTo(x,-752);c.lineTo(x,-698);line('#e9c48c8c',4)
+    c.beginPath();c.moveTo(x+5,-752);c.lineTo(x+5,-698);line('#120c0a99',4)
+   }
+   // A feather points from every corner to the middle.
+   c.rotate(tau/8);c.beginPath();c.moveTo(0,-905);c.lineTo(0,-560);line('#e3bd84b0',5)
+   for(let k=0;k<17;k++)for(const s of [-1,1]){
+    const y=-890+k*19,w=Math.sin((k+1.5)/19*Math.PI)*96
+    c.beginPath();c.moveTo(0,y);c.quadraticCurveTo(s*w*.6,y+8,s*w,y+52);line(k%2?'#e3bd8477':'#1a120e88',4)
+   }
+   c.restore()
+  }
+  for(const [r,w] of [[506,2],[516,4],[684,4],[692,2],[758,5]])square(r,w)
   for(let i=0;i<96;i++){
    c.rotate(tau/96)
-   for(const [r,s] of [[495,1],[729,.82]]){
-    c.save();c.translate(r,0);c.scale(s,s)
-    c.beginPath();c.moveTo(-17,0);c.lineTo(0,-14);c.lineTo(17,0);c.lineTo(0,14);c.closePath()
-    line('#e0b87988',1.8);c.fillStyle='#cca46780';c.fillRect(-3,-3,6,6);c.restore()
-   }
-   if(i%4===0){
-    c.beginPath();c.moveTo(206,0);c.lineTo(472,0);c.moveTo(524,0);c.lineTo(680,0);line('#f2ce8e55',2)
+   if(i%6===0){
+    c.beginPath();c.moveTo(206,0);c.lineTo(472,0);line('#f2ce8e55',2)
     c.beginPath();c.moveTo(209,0);c.lineTo(290,17);c.lineTo(448,0);c.lineTo(290,-17);c.closePath();line('#dec08e66',2)
    }
   }
@@ -123,7 +136,9 @@ export function ruins(){
   for(let s of [-1,1])part(g,'spike',black,x+s*.84,h+.87,z,.34,2.9,.34)
   part(g,'gem',violet,x,h+.8,z,.3,1.15,.3)
   if(i%3===0){
-   let x=Math.sin(a)*14.9,z=Math.cos(a)*14.9
+   // The short pillars follow the edges of the square platform.
+   const q=14.6/Math.max(Math.abs(Math.sin(a)),Math.abs(Math.cos(a)))
+   let x=Math.sin(a)*q,z=Math.cos(a)*q
    part(g,'column',black,x,-3,z,.82,9,.82)
    part(g,'column',gold,x,1.27,z,1,.24,1)
    part(g,'gem',steel,x,2.75,z,.64,1.6,.67)

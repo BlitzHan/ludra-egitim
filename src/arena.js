@@ -21,10 +21,7 @@ function warnings(ctx,s,objects,clock,preview){
  const arc=(x,z,r)=>{c.beginPath();c.arc(x,z,Math.max(.01,r),0,tau)}
  const stroke=(color,w=.06)=>{c.lineWidth=w;c.strokeStyle=color;c.stroke()}
  const fill=(color,f)=>{c.globalAlpha=f;c.fillStyle=color;c.fill();c.globalAlpha=1}
- c.beginPath()
- if(s.square)c.rect(-12,-12,24,24)
- else c.arc(0,0,12,0,tau)
- c.clip()
+ c.beginPath();c.rect(-12,-12,24,24);c.clip()
  halo(c,s.boss.x,s.boss.z,3.8,'#050210')
  halo(c,s.p.x,s.p.z,.95,'#050412')
  const list=[...s.hazards]
@@ -71,9 +68,9 @@ function warnings(ctx,s,objects,clock,preview){
    case 'donut':
     arc(x,z,r);stroke(color,.1);c.rect(-13,-13,26,26);c.fillStyle=color+'70';c.fill('evenodd');break
    case 'cone':{
-    const boost=clamp(1-(s.until-s.t)/.64,0,1)
+    const boost=clamp(1-(s.until-s.t)/.64,0,1),reach=r||34
     c.shadowBlur=8+boost*12;c.shadowColor=color
-    c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,34,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f+boost*.16);stroke(color,.08+boost*.12)
+    c.translate(x,z);c.rotate(-a);c.beginPath();c.moveTo(0,0);c.arc(0,0,reach,Math.PI/2-w/2,Math.PI/2+w/2);c.closePath();fill(color,f+boost*.16);stroke(color,.08+boost*.12)
     break
    }
    case 'rift':{
@@ -90,17 +87,14 @@ function warnings(ctx,s,objects,clock,preview){
    }
    case 'ray':{
     c.rotate(a);c.translate(o.k,0)
-    const ready=clamp((o.u-.36)/1.2,0,1),lit=o.u>=1.8&&o.u<3.94
-    if(o.u>=3.94)break
-    const top=lit?o.front:12
-    c.beginPath();c.rect(-w,-12,2*w,24);fill('#300e56',.19+ready*.38)
-    stroke('rgba(223,154,255,'+(.32+ready*.48)+')',.045)
-    if(lit){
-     c.beginPath();c.rect(-w,top,2*w,12-top);fill('#ae40de',.52);stroke('#ffdaff',.078)
-     c.beginPath()
-     for(let j=top;j<=12;j+=.14)c.lineTo(.088*Math.sin(clock*26+j*21)+.055*Math.sin(j*46-clock*29),j)
-     stroke('#f059ff',.2);stroke('#ffefff',.059)
+    const ready=clamp((o.u-.36)/1.2,0,1),top=o.u>=1.8?o.front:12
+    if(o.u>=3.6)break
+    // The marked lane is wiped as the beam passes over it.
+    if(top>-12){
+     c.beginPath();c.rect(-w,-12,2*w,top+12);fill('#300e56',.19+ready*.38)
+     stroke('rgba(223,154,255,'+(.32+ready*.48)+')',.045)
     }
+    if(o.moving){c.beginPath();c.rect(-w,top-.7,2*w,1.4);fill('#d05cff',.8);stroke('#ffe6ff',.09)}
     halo(c,0,top,1.6,'#ef6aff',.5+.45*ready)
     arc(0,top,.26);fill('#fff4ff',.95)
     if(o.u>1.05)objects({kind:'bolt',x:o.k*Math.cos(a)-top*Math.sin(a),z:o.k*Math.sin(a)+top*Math.cos(a),age:.21+.13*Math.sin(clock*18+o.k)})
@@ -109,12 +103,12 @@ function warnings(ctx,s,objects,clock,preview){
    case 'boundary':{
     c.setLineDash([.33,.23]);arc(0,0,o.final);stroke('#ffeac8',.055);c.setLineDash([])
     arc(0,0,r);c.rect(-13,-13,26,26)
-    const rim=c.createRadialGradient(0,0,r-.01,0,0,12.2)
+    const rim=c.createRadialGradient(0,0,r-.01,0,0,17.2)
     rim.addColorStop(0,'#ffadfff0');rim.addColorStop(.12,'#c338f5bb');rim.addColorStop(1,'#430868ed')
     c.fillStyle=rim;c.fill('evenodd')
     arc(0,0,r);stroke('#fff5ff',.1)
-    for(let i=0;i<120;i++){
-     const v=i*2.4+clock*.23,d=r+(.5+.5*Math.sin(i*45+clock*1.1))*(12-r)
+    for(let i=0;i<200;i++){
+     const v=i*2.4+clock*.23,d=r+(.5+.5*Math.sin(i*45+clock*1.1))*(17-r)
      arc(Math.sin(v)*d,Math.cos(v)*d,.036+.02*Math.sin(i));fill('#fbd3ff',.76)
     }
     break
@@ -124,30 +118,32 @@ function warnings(ctx,s,objects,clock,preview){
     c.beginPath();c.moveTo(-.36,5.2);c.lineTo(0,5.7);c.lineTo(.36,5.2);stroke('#fff4ff',.11)
     break
    case 'pizza':{
-    c.translate(x,z);c.rotate(-a)
-    const start=Math.PI/2+w/2,end=Math.PI*2.5-w/2
-    const sector=(l,h,d)=>{c.beginPath();c.moveTo(0,0);c.arc(0,0,d,l,h);c.closePath()}
-    sector(end,start+tau,32);fill('#5ee3bf',.21);stroke('#aaffe8',.13)
-    sector(start,end,32);fill('#611b94',.56);stroke('#ff99ff',.12)
-    c.save();c.clip()
-    const power=o.power,impact=o.hot
-    const rr=2+power*25
-    const pulse=c.createRadialGradient(0,0,0,0,0,rr)
-    pulse.addColorStop(0,'#7013cc4f');pulse.addColorStop(.75,'#cb45ff6e');pulse.addColorStop(1,'#ffbfffaa')
-    arc(0,0,rr);fill(pulse,.96);stroke('#ffcdfc',.13)
-    for(let j=0;j<18;j++){
-     const v=start+(end-start)*j/18
-     c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ffb2ff69',.052)
-     if(impact){
-      c.beginPath()
-      for(let d=1;d<27;d+=.35)c.lineTo(d*Math.cos(v)+.3*Math.sin(d*14+j+clock*18),d*Math.sin(v))
-      stroke('#fff2ff',.087)
+    c.translate(x,z)
+    const {power,hot:impact}=o,rr=2+power*25
+    // Canvas angles run clockwise from east, drill angles from south.
+    const sector=([l,h],d)=>{c.beginPath();c.moveTo(0,0);c.arc(0,0,d,Math.PI/2-h,Math.PI/2-l);c.closePath()}
+    sector([-1.75,1.75],32);fill('#5ee3bf',.17)
+    for(const part of o.danger){
+     sector(part,32);fill('#611b94',.58);stroke('#ff99ff',.12)
+     c.save();c.clip()
+     const pulse=c.createRadialGradient(0,0,0,0,0,rr)
+     pulse.addColorStop(0,'#7013cc4f');pulse.addColorStop(.75,'#cb45ff6e');pulse.addColorStop(1,'#ffbfffaa')
+     arc(0,0,rr);fill(pulse,.96);stroke('#ffcdfc',.13)
+     const from=Math.PI/2-part[1],size=part[1]-part[0]
+     for(let j=0;j<9;j++){
+      const v=from+size*j/9
+      c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ffb2ff69',.052)
+      if(impact){
+       c.beginPath()
+       for(let d=1;d<27;d+=.35)c.lineTo(d*Math.cos(v)+.3*Math.sin(d*14+j+clock*18),d*Math.sin(v))
+       stroke('#fff2ff',.087)
+      }
      }
-    }
-    if(impact){c.fillStyle='#ec91ff66';c.fillRect(-40,-40,80,80)}
-    c.restore()
-    for(const v of [start,end]){
-     c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ff8bff',.25);stroke('#ffefff',.091)
+     if(impact){c.fillStyle='#ec91ff66';c.fillRect(-40,-40,80,80)}
+     c.restore()
+     for(const v of [from,from+size]){
+      c.beginPath();c.moveTo(0,0);c.lineTo(32*Math.cos(v),32*Math.sin(v));stroke('#ff8bff',.25);stroke('#ffefff',.091)
+     }
     }
     break
    }
@@ -179,6 +175,57 @@ function warnings(ctx,s,objects,clock,preview){
      stroke(color+'99',.045)
     }
     break
+   case 'cross':{
+    const {long,half}=o
+    c.translate(x,z)
+    c.beginPath()
+    for(const [u,v] of [[-half,-long],[half,-long],[half,-half],[long,-half],[long,half],[half,half],[half,long],[-half,long],[-half,half],[-long,half],[-long,-half],[-half,-half]])c.lineTo(u,v)
+    c.closePath();fill(f>.8?'#fff0ff':'#e087ff',f);stroke(f>.8?'#ffffff':'#f7b8ff',.1)
+    if(f>.8)halo(c,0,0,3.4,'#e05aff',.8)
+    break
+   }
+   case 'lane':{
+    c.translate(x,z);c.rotate(-a)
+    c.beginPath();c.rect(-w,0,2*w,34);fill(o.hot?'#f3dcff':'#ff8a4d',f);stroke(o.hot?'#ffffff':'#ffc08f',.09)
+    if(o.hot){
+     c.beginPath()
+     for(let j=0;j<=28;j+=.35)c.lineTo(.55*Math.sin(j*7.1+clock*31)*Math.sin(j*2.3),j)
+     stroke('#c64dff',.34);stroke('#ffffff',.12)
+     for(let j=4;j<24;j+=5){
+      const bx=x+Math.sin(a)*j,bz=z+Math.cos(a)*j
+      if(Math.max(Math.abs(bx),Math.abs(bz))<11.4)objects({kind:'bolt',x:bx,z:bz,age:.12+.1*Math.sin(clock*19+j)})
+     }
+    }
+    break
+   }
+   case 'zone':{
+    c.beginPath();c.rect(o.x0,-12,o.x1-o.x0,24);fill(o.live?'#cb5cff':'#ff8a4d',o.live?.72:f);stroke(o.live?'#ffeaff':'#ffc08f',.1)
+    if(o.live)for(let j=-10;j<12;j+=4)objects({kind:'bolt',x:clamp((o.x0+o.x1)/2+Math.sin(clock*9+j)*2,-11,11),z:j,age:.3+.16*Math.cos(clock*13+j)})
+    break
+   }
+   case 'shelter':{
+    const q=o.half
+    c.beginPath();c.rect(-13,-13,26,26);c.rect(-q,-q,2*q,2*q)
+    c.fillStyle=o.live?'#04020cf5':'#ff6a3d';c.globalAlpha=o.live?1:.12+.4*o.power;c.fill('evenodd');c.globalAlpha=1
+    c.beginPath();c.rect(-q,-q,2*q,2*q);stroke('#aaffe8',.16);stroke('#ffffff',.05)
+    if(!o.live){
+     c.setLineDash([.4,.3]);const k=12-(12-q)*o.power
+     c.beginPath();c.rect(-k,-k,2*k,2*k);stroke('#ffd2bd',.08);c.setLineDash([])
+    }
+    break
+   }
+   case 'flame':{
+    arc(x,z,r);fill('#ff5a1f',.16);stroke('#ff7a2e',.2);stroke('#ffe2b8',.06)
+    for(let n=0;n<2;n++){
+     c.beginPath()
+     for(let j=0;j<=90;j++){
+      const v=j*tau/90,k=r+.07+.13*Math.abs(Math.sin(v*(9+n*4)+clock*(5+n*3)))
+      c.lineTo(x+Math.cos(v)*k,z+Math.sin(v)*k)
+     }
+     stroke(n?'#ffb45e':'#ff4a1a',.07)
+    }
+    break
+   }
    case 'grid':
     for(let i=-10;i<=10;i+=4)for(let j=-10;j<=10;j+=4){
      let found=o.dest?.x===i&&o.dest.z===j
@@ -192,6 +239,20 @@ function warnings(ctx,s,objects,clock,preview){
    default:objects(o)
   }
   c.restore()
+ }
+ // Direction help while playing, and the closest safe spot after a hit.
+ const way=s.escape||s.guide?.to
+ if(way){
+  const far=Math.hypot(way.x-s.p.x,way.z-s.p.z),tone=s.escape?'#5cc8ff':'#8dffd9'
+  if(far>.35){
+   const v=Math.atan2(way.z-s.p.z,way.x-s.p.x)
+   c.save();c.translate(s.p.x,s.p.z);c.rotate(v)
+   c.beginPath();c.moveTo(.75,0);c.lineTo(Math.max(.75,far-.5),0);stroke('#04121f',.5);stroke(tone,.3)
+   for(let j=1.1+clock*1.6%.9;j<far-.4;j+=.9){c.beginPath();c.moveTo(j-.22,-.32);c.lineTo(j+.1,0);c.lineTo(j-.22,.32);stroke('#ffffff',.1)}
+   c.restore()
+   arc(way.x,way.z,.95);fill(tone,.34);stroke('#04121f',.3);stroke(tone,.18)
+   arc(way.x,way.z,.34);fill('#ffffff',.95)
+  }
  }
  arc(s.p.x,s.p.z,.66);stroke(s.aura||cyan,.09)
  if(s.block||s.aura){arc(s.p.x,s.p.z,1.08);stroke(s.aura||'#ffc676',.13)}
@@ -225,15 +286,16 @@ export function arena(canvas){
  scene.add(clear)
  const ground=floorMap(),magic=astral(scene),defend=defenses(scene,magic.clock)
  ground.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8)
- const floors=[new T.CircleGeometry(12,128),new T.PlaneGeometry(24,24)].map((geo,i)=>{
-  const f=new T.Mesh(geo,new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.092,roughness:.48,metalness:.25}))
+ const floors=[0,1].map(i=>{
+  const geo=new T.PlaneGeometry(24,24),f=new T.Mesh(geo,new T.MeshStandardMaterial({map:ground,bumpMap:ground,bumpScale:.092,roughness:.48,metalness:.25}))
   if(i){f.material.color.set('#324975');f.material.roughness=.53;f.material.bumpScale=.019}
   f.receiveShadow=true;f.rotation.x=-Math.PI/2
   scene.add(f)
-  const rim=i?new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:'#ffd2fc'})):new T.Mesh(new T.TorusGeometry(11.94,.068,8,144),new T.MeshBasicMaterial({color:'#ffe1b1'}))
-  f.add(rim)
-  const plinth=part(f,i?'box':'column',dark,0,0,-1.54,i?24:12,3,i?24:12)
-  plinth.rotation.x=Math.PI/2
+  if(i)f.add(new T.LineSegments(new T.EdgesGeometry(geo),new T.LineBasicMaterial({color:'#ffd2fc'})))
+  else for(const k of [-1,1]){
+   part(f,'box','!#ffe1b1',0,k*11.95,.03,24,.1,.1);part(f,'box','!#ffe1b1',k*11.95,0,.03,.1,24,.1)
+  }
+  part(f,'box',dark,0,0,-1.54,24,24,3)
   return f
  })
  const fog=texture(128,128,c=>halo(c,64,64,64,'#ffffff'))
@@ -333,6 +395,8 @@ export function arena(canvas){
   }
   if(k==='wave')g.scale.set(o.r,1,o.r)
   if(k==='ally'){
+   g.position.y=o.y||0
+   g.children[0].rotation.set(o.moving?.14:0,o.a??Math.PI,0)
    g.children[1].material.color.set(o.c)
   }
   if(k==='orb'||k==='eye'){
@@ -352,8 +416,8 @@ export function arena(canvas){
   }
  }
  beacon.material=beacon.material.clone()
- const view={follow:true,yaw:0,zoom:1,tilt:0}
- let w=0,h=0,blend=0,tracking=new T.Vector3(),last=null
+ const view={mode:'takip',yaw:0,zoom:1,tilt:0}
+ let pose=null,w=0,h=0,blend=0,tracking=new T.Vector3(),last=null
  function draw(s,preview,dt){
   time+=dt
   if(canvas.clientWidth!==w||canvas.clientHeight!==h){
@@ -361,41 +425,48 @@ export function arena(canvas){
    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
   }
-  const close=preview&&!s.square&&s.id!=='daralma'&&s.id!=='hortum'
-  const tactical=s.raid||s.board||s.id==='zikel'||s.id==='koruma'||['daralma','kanat','nefes'].includes(s.id)
-  const follow=!tactical&&!preview&&view.follow
-  const factor=(s.id==='daralma'?1.08:1)*Math.max(1,(close?1.18:s.square?1.23:1.14)/camera.aspect)*view.zoom
-  const targetZoom=preview&&close?1:follow?(s.square?.53:.74):0
-  const aim=follow?(s.square?.65:.81):0
+  const close=preview&&!s.fenced&&s.id!=='daralma'&&s.id!=='hortum'
+  const tactical=s.raid||s.board||s.id==='zikel'||s.id==='koruma'||['daralma','kanat','nefes','pence','sacilan','hac','cokus','el','yildirim'].includes(s.id)
+  const behind=!preview&&view.mode==='arkadan'
+  const follow=!behind&&!tactical&&!preview&&view.mode!=='genis'
+  const factor=(s.id==='daralma'?1.08:1)*Math.max(1,(close?1.18:s.fenced?1.23:1.14)/camera.aspect)*view.zoom
+  const targetZoom=preview&&close?1:follow?(s.fenced?.53:.74):0
+  const aim=follow?(s.fenced?.65:.81):0
   const focus=new T.Vector3(s.p.x*aim,.52,s.p.z*aim)
+  if(behind)focus.set(s.p.x,1.35,s.p.z)
   if(last!==s){blend=targetZoom;tracking.copy(focus);last=s}
   blend=T.MathUtils.damp(blend,targetZoom,4.6,dt)
-  tracking.lerp(focus,1-Math.exp(-dt*8))
-  let distance=T.MathUtils.lerp(s.square?33:30,18.9,blend)*factor
-  let pitch=clamp(T.MathUtils.lerp(s.square?.95:.83,.49,blend)+view.tilt,.24,1.48)
+  tracking.lerp(focus,1-Math.exp(-dt*(behind?18:8)))
+  let distance=T.MathUtils.lerp(s.fenced?33:30,18.9,blend)*factor
+  let pitch=clamp(T.MathUtils.lerp(s.fenced?.95:.83,.49,blend)+view.tilt,.24,1.48)
   let target=tracking.clone()
   target.z+=close?1.42:follow?-1.4:0
   target.y+=close?.27:0
-  if(follow&&!s.square)distance-=4.4*blend
+  if(follow&&!s.fenced)distance-=4.4*blend
+  if(behind){
+   // Close to the in-game view: low, behind the character and turned with the mouse.
+   distance=11.5*view.zoom*Math.max(1,1.05/camera.aspect);pitch=clamp(.4+view.tilt,.1,1.3)
+   target.set(tracking.x-Math.sin(view.yaw)*2.6,tracking.y,tracking.z-Math.cos(view.yaw)*2.6)
+  }
   camera.position.set(Math.sin(view.yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(view.yaw)*Math.cos(pitch)*distance).add(target)
-  const shake=clamp(1-(s.t-s.lastHit)/.24,0,1)
+  const shake=clamp(1-((s.clock??s.t)-s.lastHit)/.24,0,1)
   if(shake&&!reducedMotion){
    camera.position.x+=Math.sin(s.t*146)*shake*.22
    camera.position.y+=Math.cos(s.t*122)*shake*.2
   }
   camera.lookAt(target)
   magic.update(s,time,camera);defend(s)
-  floors[0].visible=!s.square;floors[1].visible=s.square
+  floors[0].visible=!s.fenced;floors[1].visible=s.fenced
   player.g.position.set(s.p.x,s.level,s.p.z)
   const turn=s.facing-player.g.rotation.y
   player.g.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(preview?1:1-Math.exp(-22*dt))
   player.animate(time,s)
-  player.g.rotation.x=s.evade?.54:s.moving?.12:0
+  player.g.rotation.x=s.down?-1.5:s.evade?.54:s.moving?.12:0
   beacon.renderOrder=10;beacon.material.depthTest=false;beacon.material.transparent=true
   beacon.rotation.y=time*2
   beacon.material.color.set(s.aura||cyan)
-  boss.visible=!s.board&&s.id!=='zikel'
-  boss.scale.setScalar(s.square?.82:1)
+  boss.visible=(!s.board||!!s.raid)&&s.id!=='zikel'
+  boss.scale.setScalar(s.fenced?.82:1)
   // Keep the player visible when a large wing passes in front of the camera.
   const nearest=new T.Line3(camera.position,player.g.position).closestPointToPoint(
     new T.Vector3(s.boss.x,2.3,s.boss.z),true,new T.Vector3())
@@ -418,23 +489,34 @@ export function arena(canvas){
   const beating=s.hazards.some(o=>o.kind==='wave'&&o.r<2.4)
   const charge=s.windup??(s.hazards.some(o=>o.kind==='cone')?clamp(1-(s.until-s.t)/.72,0,1):0)
   boss.position.set(s.boss.x,.01+lift,s.boss.z-3*flight)
+  if(s.raid){
+   // The fight joins separate casts, so the body eases between their poses.
+   if(!pose||preview)pose={p:boss.position.clone(),a:s.turn??0}
+   pose.p.lerp(boss.position,1-Math.exp(-13*dt));boss.position.copy(pose.p)
+  }else pose=null
   boss.rotation.x=beating?.125:charge*-.09
   boss.scale.y*=1+charge*.065
   impact.visible=!!s.nova||nova&&t>=2.8&&t<3.2
   burstLight.intensity=impact.visible?196:0
   boss.rotation.y=s.turn??(s.id==='goz'?s.eye:0)
+  if(pose){
+   const v=boss.rotation.y-pose.a
+   pose.a+=Math.atan2(Math.sin(v),Math.cos(v))*(1-Math.exp(-9*dt));boss.rotation.y=pose.a
+  }
+  const drop=s.fallen===undefined?0:clamp(s.fallen/1.5,0,1)**2
+  boss.rotation.z=drop*.85;boss.position.y-=drop*.5
   dragon.animate(time,s)
   dragon.neck.rotation.x-=charge*.32
   dragon.wings.forEach((m,i)=>m.rotation.z+=(i?-1:1)*(charge*.24+(lift>0?.24*Math.sin(s.t*9):0)))
   if(s.wing)dragon.wings.forEach((m,i)=>m.rotation.z+=s.wing*(i?.36:.52))
-  dragon.neck.rotation.x-=flight*.23
+  dragon.neck.rotation.x-=flight*.23-drop*.8
   flame.material.opacity=.44+.16*Math.sin(time*3.3)+.53*charge
   flame.scale.setScalar(2.7+charge*2.9)
-  const breath=s.hazards.find(o=>o.kind==='sweep'&&o.live)
+  const breath=s.hazards.find(o=>(o.kind==='sweep'||o.kind==='zone')&&o.live)
   breathBeam.visible=!!breath
   if(breath){
    const mouth=dragon.neck.localToWorld(new T.Vector3(0,-.47,1.93))
-   const target=new T.Vector3(breath.k*breath.side,.15,1)
+   const target=new T.Vector3(breath.beam??breath.k*breath.side,.15,breath.beam===undefined?1:5)
    breathBeam.position.lerpVectors(mouth,target,.5)
    breathBeam.scale.y=mouth.distanceTo(target)
    breathBeam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),mouth.sub(target).normalize())

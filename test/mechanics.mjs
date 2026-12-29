@@ -1,5 +1,6 @@
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
+import {lessons} from '../src/lessons.js'
 const base=process.argv[2]||'http://127.0.0.1:4173/'
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']})
 const errors=[]
@@ -8,12 +9,11 @@ try{
  p.setDefaultTimeout(20000)
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,300))})
- await p.goto(base+'#/baskin')
+ await p.goto(base+'#/halka')
  const play=()=>p.locator('#prompt .primary').click()
  const wait=(text)=>p.locator('#cue').filter({hasText:text}).waitFor()
  const result=()=>p.waitForSelector('[data-mode=result]')
  const shot=async name=>{if(process.env.CAPTURE)await p.screenshot({path:'.work/'+name+'.jpg',quality:90})}
- assert.equal(await p.innerText('h1'),'Baskın Simülasyonu')
  await p.selectOption('#speed','1.25')
  const visit=async id=>{
   await p.click('nav a[href="#/'+id+'"]')
@@ -21,7 +21,7 @@ try{
   await play()
  }
  const remaining=async n=>p.waitForFunction(n=>parseFloat(document.querySelector('#timer').textContent)<=n,n)
- assert.equal(await p.locator('nav a').count(),16)
+ assert.equal(await p.locator('nav a').count(),lessons.length)
  await visit('zikel')
  await wait('çizgilerin arasından gir')
  await shot('newzikel')
@@ -57,16 +57,6 @@ try{
  await p.keyboard.press('Space')
  await p.locator('#feedback').filter({hasText:'Havada yakaladın'}).waitFor()
  console.log('Zikel, pizza, breath, shrinking arena and airborne orb verified')
- await p.click('#raid')
- await play()
- await wait('İniş')
- await shot('run')
- await result()
- assert.match(await p.innerText('#prompt'),/Baskın sona erdi/)
- await play()
- await wait('Pençe')
- await p.keyboard.press('r')
- await wait('Pençe')
  assert.deepEqual(errors,[])
- console.log('Raid, lives and replay verified',base)
+ console.log('Mechanics verified',base)
 }finally{console.log('Browser errors',errors);await browser.close()}
