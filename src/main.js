@@ -451,7 +451,8 @@ window.addEventListener('keydown',e=>{
  if(mode==='play')keys.add(k)
 })
 window.addEventListener('keyup',e=>keyUp(e.code))
-document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button'))e.target.closest('button').blur()})
+// Closing a dialog hands focus back to the button that opened it, and Enter would press that again.
+document.addEventListener('click',e=>{if(e.detail&&e.target.closest('button'))document.activeElement?.blur?.()})
 document.addEventListener('pointerlockchange',()=>{
  const now=document.pointerLockElement===canvas
  if(locked&&!now&&mode==='play')pause()
